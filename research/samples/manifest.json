@@ -1,5 +1,5 @@
 {
-  "pele": "1.12.0",
+  "pele": "1.13.0",
   "node": "v26.12.1",
   "generatedBy": "scripts/build-traversal-report.mjs",
   "samples": [

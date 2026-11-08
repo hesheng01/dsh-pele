@@ -53,6 +53,10 @@ The card header also shows the diagram type (e.g. "Flowchart", "Sequence"), loca
 
 ![Diagram type shown in the card header](deliverables/effect-type-label.png)
 
+All 33 diagram types render (the Chinese type names on the left match the header chip in the card):
+
+![All 33 Mermaid diagram types](deliverables/effect-type-gallery.png)
+
 More demos: `deliverables/traversal-gallery.png` (33 diagram types) and `deliverables/pele-vs-mermaid/` (comparison with mermaid.js, rendering-process GIF).
 
 ## Layout

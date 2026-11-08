@@ -53,6 +53,10 @@
 
 ![卡片标题栏显示图表类型](deliverables/effect-type-label.png)
 
+33 种类型全部可渲染（图库左侧的中文类型名与卡片标题栏的类型标签一致）：
+
+![33 种 Mermaid 图表类型一览](deliverables/effect-type-gallery.png)
+
 更多演示：`deliverables/traversal-gallery.png`（33 种图表）、`deliverables/pele-vs-mermaid/`（与 mermaid.js 的对比、渲染过程 GIF）。
 
 ## 目录结构
