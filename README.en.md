@@ -49,6 +49,10 @@ When `classDef`/`style` gives a node a fixed fill color, its label text now pick
 
 ![Dark-mode label contrast for fixed-fill nodes](deliverables/effect-dark-contrast.png)
 
+The card header also shows the diagram type (e.g. "Flowchart", "Sequence"), localized to the UI language:
+
+![Diagram type shown in the card header](deliverables/effect-type-label.png)
+
 More demos: `deliverables/traversal-gallery.png` (33 diagram types) and `deliverables/pele-vs-mermaid/` (comparison with mermaid.js, rendering-process GIF).
 
 ## Layout
@@ -115,7 +119,7 @@ The tool result contains only a summary (type / size / bytes). **The SVG never e
 - Supports all 33 Mermaid 12.1 diagram types of pele 1.13.0: flowchart, sequenceDiagram, classDiagram, stateDiagram-v2, erDiagram, gantt, pie, quadrantChart, xychart-beta, mindmap, timeline, journey, gitGraph, sankey-beta, block-beta, packet-beta, kanban, architecture-beta, radar-beta, treemap, info, agentflow, usecase, railroad, treeView, venn, cynefin, wardley, swimlane, ishikawa, eventmodeling, C4, requirementDiagram.
 - Syntax errors return Mermaid line/column and a snippet so the model can fix and retry.
 - Cards follow the DSH light/dark theme: pele's `--pele-*` color variables are mapped to `--dsw-alias-*` theme tokens, so a single SVG never needs re-rendering.
-- Card contents: title/type, size and byte badges, an interactive SVG, plus a download menu for **Download SVG** (theme-neutral vector) and **Download PNG** (current theme, 2x, card background); the viewer uses a click-to-activate model: once clicked, wheel zoom, right-drag pan, left-drag box zoom, double-click fullscreen and middle-click reset are available, while an inactive viewer lets the wheel scroll the page.
+- Card contents: the **diagram type** in the header (e.g. "Flowchart", "Sequence", "Pie chart", localized to the UI language), the title, size and byte badges, an interactive SVG, plus a download menu for **Download SVG** (theme-neutral vector) and **Download PNG** (current theme, 2x, card background); the viewer uses a click-to-activate model: once clicked, wheel zoom, right-drag pan, left-drag box zoom, double-click fullscreen and middle-click reset are available, while an inactive viewer lets the wheel scroll the page.
 
 ## System prompt
 
@@ -140,7 +144,7 @@ When `config.prompt` is `true` (default), the plugin injects a `## Diagrams (pel
 | Item | Result | How |
 | --- | --- | --- |
 | Offline render self-test | 23/23 passed + 4 error paths + contrast assertions | `node scripts/selftest.mjs` |
-| Card SSR test | 14/14 passed (idle-by-default viewer, focusable viewer, activation hint, download entry, closed menu, no-SVG case) | `node scripts/card-ssr-test.mjs` |
+| Card SSR test | 15/15 passed (diagram-type chip, idle-by-default viewer, focusable viewer, activation hint, download entry, closed menu, no-SVG case) | `node scripts/card-ssr-test.mjs` |
 | Double-click fullscreen interaction test | 8/8 passed (single click only activates, double-click enters/exits fullscreen, toolbar protection, 400ms post-drag guard, 3px jitter threshold, detail=2 never starts a box) | `node scripts/card-interaction-test.mjs` (jsdom + React 18 mounts the card and dispatches real mouse events) |
 | 33-type corpus traversal | 33/33 diagram types ok, 0 failures | `node scripts/build-traversal-report.mjs` (same render path as `pele_draw`), see `research/traversal-report.json` |
 | Visual check | All 33 diagram types render correctly | `deliverables/traversal-gallery.png` (built from the 33 real SVGs) |

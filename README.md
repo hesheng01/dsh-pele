@@ -49,6 +49,10 @@
 
 ![夜间模式固定填充色节点的文字对比度修复](deliverables/effect-dark-contrast.png)
 
+卡片标题栏会标出图表类型（如「流程图」「时序图」），跟随 UI 语言：
+
+![卡片标题栏显示图表类型](deliverables/effect-type-label.png)
+
 更多演示：`deliverables/traversal-gallery.png`（33 种图表）、`deliverables/pele-vs-mermaid/`（与 mermaid.js 的对比、渲染过程 GIF）。
 
 ## 目录结构
@@ -115,7 +119,7 @@ pele_draw({
 - 支持 pele 1.13.0 的全部 33 种 Mermaid 12.1 图表类型：flowchart、sequenceDiagram、classDiagram、stateDiagram-v2、erDiagram、gantt、pie、quadrantChart、xychart-beta、mindmap、timeline、journey、gitGraph、sankey-beta、block-beta、packet-beta、kanban、architecture-beta、radar-beta、treemap、info、agentflow、usecase、railroad、treeView、venn、cynefin、wardley、swimlane、ishikawa、eventmodeling、C4、requirementDiagram。
 - 语法错误会返回 Mermaid 行号/列号与片段，模型可自行修正后重试。
 - 卡片跟随 DSH 明/暗主题：pele 的 `--pele-*` 颜色变量映射到 `--dsw-alias-*` 主题 token，同一份 SVG 无需重渲染。
-- 卡片显示：标题/类型、尺寸与体积徽章、可交互 SVG；右上角下载菜单提供「下载 SVG」（主题中立的矢量图）与「下载 PNG」（跟随当前明/暗主题、2x 栅格化、背景取卡片背景）；图表采用「点击激活」交互：点击后可用滚轮缩放、右键拖动、左键框选、双击全屏、中键复位，未激活时滚轮滚动页面。
+- 卡片显示：**图表类型**（如「流程图」「时序图」「饼图」，跟随 UI 语言）、标题、尺寸与体积徽章、可交互 SVG；右上角下载菜单提供「下载 SVG」（主题中立的矢量图）与「下载 PNG」（跟随当前明/暗主题、2x 栅格化、背景取卡片背景）；图表采用「点击激活」交互：点击后可用滚轮缩放、右键拖动、左键框选、双击全屏、中键复位，未激活时滚轮滚动页面。
 
 ## 系统提示（prompt）
 
@@ -140,7 +144,7 @@ pele_draw({
 | 项目 | 结果 | 方式 |
 | --- | --- | --- |
 | 离线渲染自检 | 23/23 通过 + 4 类错误路径 + 对比度校正断言 | `node scripts/selftest.mjs` |
-| 卡片组件 SSR 测试 | 14/14 通过（含默认未激活/查看器可聚焦/激活提示/下载入口/菜单默认关闭/无 SVG 不显示/配色断言） | `node scripts/card-ssr-test.mjs` |
+| 卡片组件 SSR 测试 | 15/15 通过（含图表类型标签/默认未激活/查看器可聚焦/激活提示/下载入口/菜单默认关闭/无 SVG 不显示/配色断言） | `node scripts/card-ssr-test.mjs` |
 | 双击全屏交互测试 | 8/8 通过（单击只激活、双击进/出全屏、工具栏保护、拖拽后 400ms 防误触、3px 抖动阈值、detail=2 不框选） | `node scripts/card-interaction-test.mjs`（jsdom + React 18 挂载卡片、派发真实鼠标事件） |
 | 33 类语料遍历 | 33/33 图表类型成功，0 失败 | `node scripts/build-traversal-report.mjs`（与 `pele_draw` 同一渲染链路），报告见 `research/traversal-report.json` |
 | 渲染结果视觉核验 | 33 种图表全部正确渲染 | `deliverables/traversal-gallery.png`（由 33 个真实 SVG 内联生成） |

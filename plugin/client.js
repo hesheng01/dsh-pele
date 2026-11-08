@@ -42,6 +42,40 @@ window.__ModuleLoader__.load({
 			'card.empty': '没有可显示的图表数据',
 			'card.tooLarge': '图表过大，未能在会话内联显示；请精简图表后重试',
 			'card.diagram': '图表',
+			// 图表类型（标题栏显示；键与 pele 的 type 对齐）
+			'diagram.type.flowchart': '流程图',
+			'diagram.type.sequence': '时序图',
+			'diagram.type.class': '类图',
+			'diagram.type.state': '状态图',
+			'diagram.type.er': 'ER 图',
+			'diagram.type.gantt': '甘特图',
+			'diagram.type.pie': '饼图',
+			'diagram.type.quadrant': '象限图',
+			'diagram.type.xychart': '坐标图',
+			'diagram.type.mindmap': '思维导图',
+			'diagram.type.timeline': '时间线',
+			'diagram.type.journey': '用户旅程',
+			'diagram.type.gitgraph': 'Git 图',
+			'diagram.type.sankey': '桑基图',
+			'diagram.type.block': '块图',
+			'diagram.type.packet': '数据包图',
+			'diagram.type.kanban': '看板',
+			'diagram.type.architecture': '架构图',
+			'diagram.type.radar': '雷达图',
+			'diagram.type.treemap': '矩形树图',
+			'diagram.type.info': '信息图',
+			'diagram.type.agentflow': 'Agent 流程',
+			'diagram.type.usecase': '用例图',
+			'diagram.type.railroad': '铁路图',
+			'diagram.type.treeview': '树视图',
+			'diagram.type.venn': '韦恩图',
+			'diagram.type.cynefin': 'Cynefin 图',
+			'diagram.type.wardley': 'Wardley 图',
+			'diagram.type.swimlane': '泳道图',
+			'diagram.type.ishikawa': '鱼骨图',
+			'diagram.type.eventmodeling': '事件建模',
+			'diagram.type.c4': 'C4 图',
+			'diagram.type.requirement': '需求图',
 			'download.button': '下载图表',
 			'download.svg': '下载 SVG',
 			'download.png': '下载 PNG',
@@ -67,6 +101,40 @@ window.__ModuleLoader__.load({
 			'card.empty': 'No diagram data to show',
 			'card.tooLarge': 'Diagram is too large for inline display; simplify it and retry',
 			'card.diagram': 'Diagram',
+			// Diagram types shown in the card header (keys match pele's `type`).
+			'diagram.type.flowchart': 'Flowchart',
+			'diagram.type.sequence': 'Sequence',
+			'diagram.type.class': 'Class diagram',
+			'diagram.type.state': 'State diagram',
+			'diagram.type.er': 'ER diagram',
+			'diagram.type.gantt': 'Gantt',
+			'diagram.type.pie': 'Pie chart',
+			'diagram.type.quadrant': 'Quadrant',
+			'diagram.type.xychart': 'XY chart',
+			'diagram.type.mindmap': 'Mindmap',
+			'diagram.type.timeline': 'Timeline',
+			'diagram.type.journey': 'User journey',
+			'diagram.type.gitgraph': 'Git graph',
+			'diagram.type.sankey': 'Sankey',
+			'diagram.type.block': 'Block diagram',
+			'diagram.type.packet': 'Packet diagram',
+			'diagram.type.kanban': 'Kanban',
+			'diagram.type.architecture': 'Architecture',
+			'diagram.type.radar': 'Radar',
+			'diagram.type.treemap': 'Treemap',
+			'diagram.type.info': 'Info',
+			'diagram.type.agentflow': 'Agent flow',
+			'diagram.type.usecase': 'Use case',
+			'diagram.type.railroad': 'Railroad',
+			'diagram.type.treeview': 'Tree view',
+			'diagram.type.venn': 'Venn',
+			'diagram.type.cynefin': 'Cynefin',
+			'diagram.type.wardley': 'Wardley',
+			'diagram.type.swimlane': 'Swimlane',
+			'diagram.type.ishikawa': 'Ishikawa',
+			'diagram.type.eventmodeling': 'Event modeling',
+			'diagram.type.c4': 'C4',
+			'diagram.type.requirement': 'Requirement',
 			'download.button': 'Download diagram',
 			'download.svg': 'Download SVG',
 			'download.png': 'Download PNG',
@@ -369,6 +437,47 @@ window.__ModuleLoader__.load({
 		/** 数值夹紧。 */
 		function clampNumber(value, min, max) {
 			return Math.min(max, Math.max(min, value));
+		}
+
+		/** pele 的 mermaidType 变体 → 归一化类型（与字典的 diagram.type.* 对齐）。 */
+		const TYPE_ALIASES = {
+			'flowchart-v2': 'flowchart',
+			'flowchart-elk': 'flowchart',
+			'statediagram': 'state',
+			'statediagram-v2': 'state',
+			'quadrantchart': 'quadrant',
+			'requirementdiagram': 'requirement',
+			'xychart-beta': 'xychart',
+			'architecture-beta': 'architecture',
+			'venn-beta': 'venn',
+			'treemap-beta': 'treemap',
+			'block-beta': 'block',
+			'packet-beta': 'packet',
+			'radar-beta': 'radar',
+			'agentflow-beta': 'agentflow',
+			'sankey-beta': 'sankey',
+			'c4context': 'c4',
+			'c4container': 'c4',
+			'c4component': 'c4',
+			'c4dynamic': 'c4',
+			'c4deployment': 'c4',
+		};
+
+		/** 把任意 type/mermaidType 归一化成稳定的类型键。 */
+		function normalizeDiagramType(type) {
+			const raw = String(type ?? '').trim().toLowerCase();
+			if (raw === '') return undefined;
+			if (TYPE_ALIASES[raw] !== undefined) return TYPE_ALIASES[raw];
+			return raw.replace(/-(?:v2|beta|elk)$/, '').replace(/diagram$/, '');
+		}
+
+		/** 图表类型的本地化名称；没有对应文案时返回 undefined（不显示）。 */
+		function diagramTypeName(type, t) {
+			const key = normalizeDiagramType(type);
+			if (key === undefined) return undefined;
+			const dictKey = `diagram.type.${key}`;
+			const label = t(dictKey);
+			return label === dictKey ? undefined : label;
 		}
 
 		/** 头部右侧的尺寸/体积小徽章。 */
@@ -1020,14 +1129,15 @@ window.__ModuleLoader__.load({
 			const svg = state === 'ok' ? sanitizeSvg(meta?.svg) : undefined;
 			const viewerWidth = typeof meta?.width === 'number' && meta.width > 0 ? Math.round(meta.width) : 800;
 			const viewerHeight = typeof meta?.height === 'number' && meta.height > 0 ? Math.round(meta.height) : 600;
-			const typeLabel = typeof meta?.mermaidType === 'string'
-				? meta.mermaidType
-				: typeof meta?.type === 'string'
-					? meta.type
+			const rawType = typeof meta?.type === 'string'
+				? meta.type
+				: typeof meta?.mermaidType === 'string'
+					? meta.mermaidType
 					: typeof args?.diagram === 'string'
 						? args.diagram.trimStart().split(/\s/, 1)[0]
 						: undefined;
-			const summary = title ?? typeLabel ?? t('card.diagram');
+			const typeName = diagramTypeName(rawType, t);
+			const summary = title ?? (typeName === undefined ? t('card.diagram') : '');
 			const dimensions = typeof meta?.width === 'number' && typeof meta?.height === 'number'
 				? `${Math.round(meta.width)}×${Math.round(meta.height)}`
 				: '';
@@ -1035,7 +1145,7 @@ window.__ModuleLoader__.load({
 			const errorText = state === 'error' || state === 'stopped'
 				? resultText(block) || t(state === 'stopped' ? 'card.stopped' : 'card.failed')
 				: '';
-			const baseName = downloadName(title, meta?.type ?? typeLabel);
+			const baseName = downloadName(title, meta?.type ?? rawType);
 			const [fullscreen, setFullscreen] = React.useState(false);
 
 			// 全屏时锁滚动 + Esc 退出。
@@ -1060,14 +1170,19 @@ window.__ModuleLoader__.load({
 				h('span', { style: { flex: 'none', display: 'inline-flex', color: 'var(--dsw-alias-label-secondary)' } }, h(PeleGlyph, {})),
 				h('span', { style: { flex: 'none', fontWeight: 500, color: 'var(--dsw-alias-label-primary)' } }, t('card.title')),
 				h('span', { style: { flex: 'none', opacity: 0.5 } }, '·'),
-				h(
-					'span',
-					{
-						style: { flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-						title: summary,
-					},
-					summary,
-				),
+				// 在「Pele 图表」后面显示当前图表类型（流程图 / 时序图 / 饼图 …）。
+				typeName === undefined ? null : h(Chip, { text: typeName }),
+				typeName === undefined || summary === '' ? null : h('span', { style: { flex: 'none', opacity: 0.5 } }, '·'),
+				summary === ''
+					? h('span', { style: { flex: '1 1 auto', minWidth: 0 } })
+					: h(
+							'span',
+							{
+								style: { flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+								title: summary,
+							},
+							summary,
+						),
 				state === 'ok' ? h(Chip, { text: dimensions }) : null,
 				state === 'ok' ? h(Chip, { text: size }) : null,
 				state === 'ok' && svg !== undefined ? h(DownloadMenu, { svg, baseName, t }) : null,

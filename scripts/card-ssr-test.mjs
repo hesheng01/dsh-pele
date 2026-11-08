@@ -86,6 +86,8 @@ const Zh = {
 	'card.empty': '没有可显示的图表数据',
 	'card.tooLarge': '图表过大，未能在会话内联显示；请精简图表后重试',
 	'card.diagram': '图表',
+	'diagram.type.flowchart': '流程图',
+	'diagram.type.sequence': '时序图',
 	'download.button': '下载图表',
 	'download.svg': '下载 SVG',
 	'download.png': '下载 PNG',
@@ -180,6 +182,23 @@ check('result 成功阶段内联 SVG、标题、尺寸/体积与下载入口', (
 	assert.ok(html.includes('全屏查看'), '全屏按钮');
 	assert.ok(html.includes('适应窗口'), '适应窗口按钮');
 	assert.ok(!html.includes('max-width:100%'), 'SVG max-width 应被剥离（按自然尺寸参与 transform）');
+});
+
+check('标题栏显示当前图表类型（时序图）', () => {
+	const seqSource = 'sequenceDiagram\n  Alice->>Bob: hi';
+	const seq = renderDiagram(seqSource);
+	const html = render({
+		phase: 'result',
+		block: {
+			kind: 'tool-result',
+			isError: false,
+			content: [],
+			call: { name: 'pele_draw', argsRaw: JSON.stringify({ diagram: seqSource, title: '登录时序' }) },
+			meta: { ...okMeta, type: seq.type, mermaidType: seq.mermaidType, width: seq.width, height: seq.height, bytes: seq.bytes, title: '登录时序', svg: seq.svg },
+		},
+	});
+	assert.ok(html.includes('时序图'), '应显示类型名称');
+	assert.ok(html.includes('登录时序'), '应显示标题');
 });
 
 check('交互查看器：工具栏与提示齐全，但全屏层默认不出现', () => {
