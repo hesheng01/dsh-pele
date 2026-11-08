@@ -63,7 +63,7 @@ dsh-pele/
 │   ├── package.json            # dsh.bundle.patch + dsh.client(platform=web)
 │   ├── locale/{zh,en}.json     # Plugin Manager 显示元数据
 │   ├── icon.svg                # 插件图标（原创）
-│   └── vendor/pele.js          # vendored pele 1.12.0 ESM 构建（MIT，见 pele.LICENSE）
+│   └── vendor/pele.js          # vendored pele 1.13.0 ESM 构建（MIT，见 pele.LICENSE）
 ├── scripts/
 │   ├── selftest.mjs            # 离线渲染自检：23 种图表 + 错误路径（含 mindmap 关键字坑）
 │   ├── card-ssr-test.mjs       # 卡片组件 SSR 测试：注册契约 + 三阶段渲染 + 清洗 + 下载入口 + 查看器控件
@@ -112,7 +112,7 @@ pele_draw({
 
 工具结果只包含摘要（类型/尺寸/字节），**SVG 不进入模型上下文**：它通过 `output.presentationMeta` 持久化在 `tool/result` 的 `meta` 字段，由客户端卡片读取并内联渲染；需要文件时由用户点卡片右上角下载，插件本身不写工作区。
 
-- 支持 pele 1.12.0 的全部 33 种 Mermaid 12.1 图表类型：flowchart、sequenceDiagram、classDiagram、stateDiagram-v2、erDiagram、gantt、pie、quadrantChart、xychart-beta、mindmap、timeline、journey、gitGraph、sankey-beta、block-beta、packet-beta、kanban、architecture-beta、radar-beta、treemap、info、agentflow、usecase、railroad、treeView、venn、cynefin、wardley、swimlane、ishikawa、eventmodeling、C4、requirementDiagram。
+- 支持 pele 1.13.0 的全部 33 种 Mermaid 12.1 图表类型：flowchart、sequenceDiagram、classDiagram、stateDiagram-v2、erDiagram、gantt、pie、quadrantChart、xychart-beta、mindmap、timeline、journey、gitGraph、sankey-beta、block-beta、packet-beta、kanban、architecture-beta、radar-beta、treemap、info、agentflow、usecase、railroad、treeView、venn、cynefin、wardley、swimlane、ishikawa、eventmodeling、C4、requirementDiagram。
 - 语法错误会返回 Mermaid 行号/列号与片段，模型可自行修正后重试。
 - 卡片跟随 DSH 明/暗主题：pele 的 `--pele-*` 颜色变量映射到 `--dsw-alias-*` 主题 token，同一份 SVG 无需重渲染。
 - 卡片显示：标题/类型、尺寸与体积徽章、可交互 SVG；右上角下载菜单提供「下载 SVG」（主题中立的矢量图）与「下载 PNG」（跟随当前明/暗主题、2x 栅格化、背景取卡片背景）；图表采用「点击激活」交互：点击后可用滚轮缩放、右键拖动、左键框选、双击全屏、中键复位，未激活时滚轮滚动页面。
@@ -147,7 +147,7 @@ pele_draw({
 | 客户端注册 | `tool.call.toolview` 中 `pele_draw` 卡片 active | `cordis_inspect_query` 实时查询 |
 | 下载功能（真实浏览器） | 菜单导出 SVG（5.4 KB）与 PNG（1546×312，2x）均成功 | 临时实例中点击卡片下载菜单，校验文件头/尺寸 |
 | 交互查看器（真实浏览器） | 滚轮缩放 / 中键复位 / 右键平移 / 左键框选 / 全屏 + Esc 关闭全部通过 | 临时实例中驱动真实鼠标事件，读取查看器缩放/位置状态 |
-| 渲染器版本与升级兼容性 | `info` 图输出 `Pele v1.12.0`；33/33 语料在 1.12.0 下尺寸与 1.10.0 完全一致 | 会话内渲染 `info` 图表并读 `tool/result.meta`；`node scripts/build-traversal-report.mjs` |
+| 渲染器版本与升级兼容性 | `info` 图输出 `Pele v1.13.0`；33/33 语料在 1.13.0 下尺寸与 1.10.0 完全一致 | 会话内渲染 `info` 图表并读 `tool/result.meta`；`node scripts/build-traversal-report.mjs` |
 
 复跑：
 
@@ -183,4 +183,4 @@ npm run demo          # 生成 pele vs mermaid.js 对比页与渲染过程页
 ## 许可
 
 - 本插件：MIT，见 [`LICENSE`](LICENSE)。
-- vendored `pele` 1.12.0：MIT，版权 kepano / obsidianmd，见 [`plugin/vendor/pele.LICENSE`](plugin/vendor/pele.LICENSE)。
+- vendored `pele` 1.13.0：MIT，版权 kepano / obsidianmd，见 [`plugin/vendor/pele.LICENSE`](plugin/vendor/pele.LICENSE)。

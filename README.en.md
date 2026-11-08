@@ -63,7 +63,7 @@ dsh-pele/
 │   ├── package.json            # dsh.bundle.patch + dsh.client(platform=web)
 │   ├── locale/{zh,en}.json     # Plugin Manager display metadata
 │   ├── icon.svg                # plugin icon (original)
-│   └── vendor/pele.js          # vendored pele 1.12.0 ESM build (MIT, see pele.LICENSE)
+│   └── vendor/pele.js          # vendored pele 1.13.0 ESM build (MIT, see pele.LICENSE)
 ├── scripts/
 │   ├── selftest.mjs            # offline render self-test: 23 diagram types + error paths (incl. mindmap keyword quirk)
 │   ├── card-ssr-test.mjs       # card SSR test: registration contract + three phases + sanitizing + download entry + viewer controls
@@ -112,7 +112,7 @@ pele_draw({
 
 The tool result contains only a summary (type / size / bytes). **The SVG never enters the model context**: it is persisted on the `tool/result` event through `output.presentationMeta` (`meta` field), read by the client card and rendered inline. When the user needs a file, they download it from the card's top-right button; the plugin writes nothing to the workspace.
 
-- Supports all 33 Mermaid 12.1 diagram types of pele 1.12.0: flowchart, sequenceDiagram, classDiagram, stateDiagram-v2, erDiagram, gantt, pie, quadrantChart, xychart-beta, mindmap, timeline, journey, gitGraph, sankey-beta, block-beta, packet-beta, kanban, architecture-beta, radar-beta, treemap, info, agentflow, usecase, railroad, treeView, venn, cynefin, wardley, swimlane, ishikawa, eventmodeling, C4, requirementDiagram.
+- Supports all 33 Mermaid 12.1 diagram types of pele 1.13.0: flowchart, sequenceDiagram, classDiagram, stateDiagram-v2, erDiagram, gantt, pie, quadrantChart, xychart-beta, mindmap, timeline, journey, gitGraph, sankey-beta, block-beta, packet-beta, kanban, architecture-beta, radar-beta, treemap, info, agentflow, usecase, railroad, treeView, venn, cynefin, wardley, swimlane, ishikawa, eventmodeling, C4, requirementDiagram.
 - Syntax errors return Mermaid line/column and a snippet so the model can fix and retry.
 - Cards follow the DSH light/dark theme: pele's `--pele-*` color variables are mapped to `--dsw-alias-*` theme tokens, so a single SVG never needs re-rendering.
 - Card contents: title/type, size and byte badges, an interactive SVG, plus a download menu for **Download SVG** (theme-neutral vector) and **Download PNG** (current theme, 2x, card background); the viewer uses a click-to-activate model: once clicked, wheel zoom, right-drag pan, left-drag box zoom, double-click fullscreen and middle-click reset are available, while an inactive viewer lets the wheel scroll the page.
@@ -147,7 +147,7 @@ When `config.prompt` is `true` (default), the plugin injects a `## Diagrams (pel
 | Client registration | `pele_draw` card active in `tool.call.toolview` | live `cordis_inspect_query` |
 | Download feature (real browser) | SVG (5.4 KB) and PNG (1546×312, 2x) exported successfully | clicked the card menu in a temporary instance; checked file headers/dimensions |
 | Interactive viewer (real browser) | wheel zoom / middle-click reset / right-drag pan / left-drag box zoom / fullscreen + Esc all pass | drove real mouse events and read the viewer's zoom/position state in a temporary instance |
-| Renderer version & upgrade compatibility | the `info` diagram prints `Pele v1.12.0`; all 33 corpus diagrams keep identical sizes after the upgrade | render an `info` diagram in a session and read `tool/result.meta`; `node scripts/build-traversal-report.mjs` |
+| Renderer version & upgrade compatibility | the `info` diagram prints `Pele v1.13.0`; all 33 corpus diagrams keep identical sizes after the upgrade | render an `info` diagram in a session and read `tool/result.meta`; `node scripts/build-traversal-report.mjs` |
 
 Re-run:
 
@@ -183,4 +183,4 @@ npm run demo          # build the pele vs mermaid.js and rendering-process pages
 ## License
 
 - This plugin: MIT, see [`LICENSE`](LICENSE).
-- Vendored `pele` 1.12.0: MIT, copyright kepano / obsidianmd, see [`plugin/vendor/pele.LICENSE`](plugin/vendor/pele.LICENSE).
+- Vendored `pele` 1.13.0: MIT, copyright kepano / obsidianmd, see [`plugin/vendor/pele.LICENSE`](plugin/vendor/pele.LICENSE).

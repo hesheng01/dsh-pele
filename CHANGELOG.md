@@ -17,6 +17,7 @@
 
 ### 工程
 
+- 升级 vendored pele **1.12.0 → 1.13.0**：33 类语料重跑 33/33，尺寸与 1.10.0 保持一致（仅 `info` 的版本串变化）；1.13 的系列色仍走 `--pele-series-1..8`，现有调色板映射无需改动。
 - 新增 `scripts/card-interaction-test.mjs`（jsdom + React 18 真实挂载卡片、派发鼠标事件）：8 条用例覆盖单击只激活、双击进/出全屏、工具栏保护、拖拽后防误触时间窗、3px 抖动阈值、`detail=2` 不框选；对应 `npm run test:interaction`。
 - 卡片 SSR 测试同步更新断言（未激活提示包含「双击全屏」、字典新增 `viewer.hintFullscreen`），用例数仍为 14/14。
 

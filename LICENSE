@@ -25,5 +25,5 @@ SOFTWARE.
 This repository vendors the following third-party material, covered by its own
 license (see plugin/vendor/pele.LICENSE):
 
-- pele 1.10.0 (Mermaid → SVG renderer), MIT, Copyright (c) kepano / obsidianmd
+- pele 1.13.0 (Mermaid → SVG renderer), MIT, Copyright (c) kepano / obsidianmd
   https://github.com/obsidianmd/pele

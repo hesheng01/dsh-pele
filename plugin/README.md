@@ -51,4 +51,4 @@ dsh plugin --profile web add <repo>/plugin
 
 ## License
 
-MIT。vendored `pele` 1.12.0 同样为 MIT（版权 kepano），见 `vendor/pele.LICENSE`。
+MIT。vendored `pele` 1.13.0 同样为 MIT（版权 kepano），见 `vendor/pele.LICENSE`。
