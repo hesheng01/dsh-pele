@@ -11,9 +11,9 @@
 Draw diagrams in **DeepSeek Harness (DSH)** sessions with [pele](https://github.com/obsidianmd/pele) (a Mermaid → SVG renderer). The model calls the `pele_draw` tool with Mermaid source; the Host renders it to SVG with pele (keeping the SVG out of the model context), and the Web client turns that tool call into an **inline diagram card**. The card offers **SVG** / **PNG** downloads from its top-right corner, and the plugin never writes workspace files.
 
 - Target profile: `web` (DSH 0.2.1-rc.2)
-- Version: **0.1.2** (open-source release; not published to npm yet — install from a local directory or Git)
+- Version: **0.1.3** (open-source release; not published to npm yet — install from a local directory or Git)
 - What's new in 0.1.2: click-to-activate viewer (hover no longer hijacks the wheel), crisp vector re-render while zooming, and vendored pele upgraded to **1.12.0** (details in [CHANGELOG.md](CHANGELOG.md))
-- Unreleased: **double-click the diagram to toggle fullscreen** (double-click again inside fullscreen to exit); the old "double-click to reset" moved to middle-click and the "Fit to window" button so the two actions no longer compete for the same gesture
+- What's new in 0.1.3: the card header now shows the **diagram type** (flowchart, sequence, pie, …), **double-click toggles fullscreen** (double-click again inside fullscreen to exit), and vendored pele upgraded to **1.13.0** (details in [CHANGELOG.md](CHANGELOG.md))
 - Repository: <https://github.com/hesheng01/dsh-pele>
 - Plain JS, no build step, no runtime npm dependencies (pele is vendored under `plugin/vendor/` with its MIT license)
 
