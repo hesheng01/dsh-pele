@@ -5,7 +5,7 @@
 DSH bundle：注册模型工具 **`pele_draw`**，用 [pele](https://github.com/obsidianmd/pele) 把 Mermaid 源码渲染成 SVG，并在 Web 会话中以内联卡片显示。
 
 - Host 半身：`index.js` + `render.js`（工具注册、渲染、`presentationMeta`、错误诊断、系统提示）
-- 浏览器半身：`client.js`（`tool.call.toolview`，key=`pele_draw`；含卡片右上角的 SVG/PNG 下载菜单；卡片内查看器为「点击激活」交互：点击后滚轮缩放、右键平移、左键框选、双击切换全屏、中键复位，工具栏另有「适应窗口 / 全屏」按钮）
+- 浏览器半身：`client.js`（`tool.call.toolview`，key=`pele_draw`；含卡片右上角的「复制为 PNG」按钮与 SVG/PNG 下载菜单；卡片内查看器为「点击激活」交互：点击后滚轮缩放、右键平移、左键框选、双击切换全屏、中键复位，工具栏另有「适应窗口 / 全屏」按钮）
 - 依赖：无（`@deepseek-ai/dsh-tools` 等由 DSH 安装提供，声明为 peerDependencies；pele 已 vendored）
 - 显示元数据：`locale/zh.json`、`locale/en.json`；图标 `icon.svg`
 
@@ -41,7 +41,7 @@ dsh plugin --profile web add <repo>/plugin
 | `diagram` | string（必填） | Mermaid 源码，首行是图表类型关键字 |
 | `title` | string | 卡片标题与下载文件名 |
 
-工具结果只返回摘要（类型、尺寸、字节）；SVG 通过 `presentationMeta` 写入 `tool/result.meta`，供客户端卡片渲染，不进入模型上下文。插件不写工作区文件：用户需要文件时，点卡片右上角的下载按钮导出 **SVG**（主题中立的矢量图）或 **PNG**（跟随当前明/暗主题的位图，2x 栅格化）。
+工具结果只返回摘要（类型、尺寸、字节）；SVG 通过 `presentationMeta` 写入 `tool/result.meta`，供客户端卡片渲染，不进入模型上下文。插件不写工作区文件：用户需要文件时，点卡片右上角的下载按钮导出 **SVG**（主题中立的矢量图）或 **PNG**（跟随当前明/暗主题的位图，2x 栅格化）；也可点「复制为 PNG」把当前主题的位图直接写入剪贴板（面积约屏幕像素的 1/4）。
 
 ## 主题与安全
 
