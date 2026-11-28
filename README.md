@@ -11,7 +11,8 @@
 用 [pele](https://github.com/obsidianmd/pele)（Mermaid → SVG 渲染器）在 **DeepSeek Harness（DSH）** 会话里绘图：模型调用工具 `pele_draw` 提交 Mermaid 源码，Host 端用 pele 把图渲染成 SVG（不占模型上下文），Web 会话里由客户端插件把该工具调用渲染成**内联图表卡片**；卡片右上角可把图下载为 **SVG** 或 **PNG**，不写工作区文件。
 
 - 目标 profile：`web`（DSH 0.2.1-rc.2 起；已在 0.2.3-alpha.2 实测通过）
-- 版本：**0.1.3**（开源版本；尚未发布到 npm，可用本地目录或 Git 仓库安装）
+- 版本：**0.1.4**（开源版本；尚未发布到 npm，可用本地目录或 Git 仓库安装）
+- 0.1.4 变更：右上角新增「**复制为 PNG**」（屏幕像素 / 4 自适应尺寸，直接进剪贴板）、适配并实测 **DSH 0.2.3-alpha.2**
 - 0.1.3 变更：卡片标题栏显示**图表类型**（流程图/时序图/饼图…）、**双击切换全屏**（全屏里再双击退出）、vendored pele 升级至 **1.13.0**（明细见 [CHANGELOG.md](CHANGELOG.md)）
 - 0.1.2 变更：查看器改为**点击激活**（未激活时悬停滚轮照常滚动页面）、放大按矢量重绘不再发糊、vendored pele 升级至 **1.12.0**
 - 仓库：<https://github.com/hesheng01/dsh-pele>
