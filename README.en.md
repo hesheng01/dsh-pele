@@ -10,11 +10,12 @@
 
 Draw diagrams in **DeepSeek Harness (DSH)** sessions with [pele](https://github.com/obsidianmd/pele) (a Mermaid → SVG renderer). The model calls the `pele_draw` tool with Mermaid source; the Host renders it to SVG with pele (keeping the SVG out of the model context), and the Web client turns that tool call into an **inline diagram card**. The card offers **SVG** / **PNG** downloads from its top-right corner, and the plugin never writes workspace files.
 
-- Target profile: `web` (DSH 0.2.1-rc.2)
+- Target profile: `web` (DSH 0.2.1-rc.2 and later; verified on 0.2.3-alpha.2)
 - Version: **0.1.3** (open-source release; not published to npm yet — install from a local directory or Git)
 - What's new in 0.1.2: click-to-activate viewer (hover no longer hijacks the wheel), crisp vector re-render while zooming, and vendored pele upgraded to **1.12.0** (details in [CHANGELOG.md](CHANGELOG.md))
 - What's new in 0.1.3: the card header now shows the **diagram type** (flowchart, sequence, pie, …), **double-click toggles fullscreen** (double-click again inside fullscreen to exit), and vendored pele upgraded to **1.13.0** (details in [CHANGELOG.md](CHANGELOG.md))
 - Repository: <https://github.com/hesheng01/dsh-pele>
+- Market listing: <https://awesome-dsh-plugin.com/p/hesheng01/dsh-pele--plugin/> (awesome-dsh-plugin catalog; install from the repo: `dsh plugin --profile web add github:hesheng01/dsh-pele#path:/plugin`)
 - Plain JS, no build step, no runtime npm dependencies (pele is vendored under `plugin/vendor/` with its MIT license)
 
 ## Showcase
@@ -148,7 +149,7 @@ When `config.prompt` is `true` (default), the plugin injects a `## Diagrams (pel
 | Item | Result | How |
 | --- | --- | --- |
 | Offline render self-test | 23/23 passed + 4 error paths + contrast assertions | `node scripts/selftest.mjs` |
-| Card SSR test | 15/15 passed (diagram-type chip, idle-by-default viewer, focusable viewer, activation hint, download entry, closed menu, no-SVG case) | `node scripts/card-ssr-test.mjs` |
+| Card SSR test | 16/16 passed (diagram-type chip, idle-by-default viewer, focusable viewer, activation hint, download entry, closed menu, no-SVG case) | `node scripts/card-ssr-test.mjs` |
 | Double-click fullscreen interaction test | 8/8 passed (single click only activates, double-click enters/exits fullscreen, toolbar protection, 400ms post-drag guard, 3px jitter threshold, detail=2 never starts a box) | `node scripts/card-interaction-test.mjs` (jsdom + React 18 mounts the card and dispatches real mouse events) |
 | 33-type corpus traversal | 33/33 diagram types ok, 0 failures | `node scripts/build-traversal-report.mjs` (same render path as `pele_draw`), see `research/traversal-report.json` |
 | Visual check | All 33 diagram types render correctly | `deliverables/traversal-gallery.png` (built from the 33 real SVGs) |

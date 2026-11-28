@@ -82,6 +82,9 @@ window.__ModuleLoader__.load({
 			'download.svgHint': '矢量图（主题中立）',
 			'download.pngHint': '位图（当前主题）',
 			'download.failed': '导出失败，请重试',
+			'copy.button': '复制为 PNG',
+			'copy.done': '已复制到剪贴板',
+			'copy.failed': '复制失败，可改用下载',
 			'viewer.hint': '滚轮缩放 · 右键拖动 · 左键框选 · 双击全屏 · 中键复位',
 			'viewer.hintFullscreen': '滚轮缩放 · 右键拖动 · 左键框选 · 双击或 Esc 退出全屏 · 中键复位',
 			'viewer.activate': '点击开始交互 · 双击全屏 · 未激活时滚轮滚动页面',
@@ -141,6 +144,9 @@ window.__ModuleLoader__.load({
 			'download.svgHint': 'Vector, theme-neutral',
 			'download.pngHint': 'Bitmap, current theme',
 			'download.failed': 'Export failed, please retry',
+			'copy.button': 'Copy as PNG',
+			'copy.done': 'Copied to clipboard',
+			'copy.failed': 'Copy failed; use Download instead',
 			'viewer.hint': 'Wheel to zoom · right-drag to pan · left-drag to box-zoom · double-click for fullscreen · middle-click to reset',
 			'viewer.hintFullscreen': 'Wheel to zoom · right-drag to pan · left-drag to box-zoom · double-click or Esc to exit fullscreen · middle-click to reset',
 			'viewer.activate': 'Click to interact · double-click for fullscreen · wheel scrolls the page until then',
@@ -345,6 +351,35 @@ window.__ModuleLoader__.load({
 			);
 		}
 
+		/** 复制图标（两个错位的圆角矩形）。 */
+		function CopyGlyph() {
+			return h(
+				'svg',
+				{ width: 14, height: 14, viewBox: '0 0 16 16', 'aria-hidden': true, style: { display: 'block' } },
+				h('rect', { x: 5, y: 5, width: 8, height: 8, rx: 1.6, fill: 'none', stroke: 'currentColor', strokeWidth: 1.3 }),
+				h('path', { d: 'M11 5V3.5A1.5 1.5 0 0 0 9.5 2H3.5A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5', fill: 'none', stroke: 'currentColor', strokeWidth: 1.3, strokeLinecap: 'round' }),
+			);
+		}
+
+		/** 复制成功图标（对勾）。 */
+		function CheckGlyph() {
+			return h(
+				'svg',
+				{ width: 14, height: 14, viewBox: '0 0 16 16', 'aria-hidden': true, style: { display: 'block' } },
+				h('path', { d: 'M3 8.5l3.2 3.2L13 5', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' }),
+			);
+		}
+
+		/** 复制失败图标（感叹号圆）。 */
+		function AlertGlyph() {
+			return h(
+				'svg',
+				{ width: 14, height: 14, viewBox: '0 0 16 16', 'aria-hidden': true, style: { display: 'block' } },
+				h('circle', { cx: 8, cy: 8, r: 6, fill: 'none', stroke: 'currentColor', strokeWidth: 1.3 }),
+				h('path', { d: 'M8 4.8v4M8 11.2v.01', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round' }),
+			);
+		}
+
 		/** 安全解析 argsRaw（准备阶段的参数可能不完整，解析失败返回 undefined）。 */
 		function parseArgs(raw) {
 			if (typeof raw !== 'string' || raw === '') return undefined;
@@ -478,6 +513,89 @@ window.__ModuleLoader__.load({
 			const dictKey = `diagram.type.${key}`;
 			const label = t(dictKey);
 			return label === dictKey ? undefined : label;
+		}
+
+		/** 找到卡片查看器里当前渲染的 SVG（导出/复制 PNG 共用）。 */
+		function findRenderedSvg(wrapEl) {
+			const card = wrapEl === null || wrapEl === undefined ? null : wrapEl.closest('[data-tool="pele_draw"]');
+			const host = card === null ? null : card.querySelector('[data-pele-viewer]');
+			const svgEl = host === null ? null : host.querySelector('svg');
+			return { card, svgEl };
+		}
+
+		/** 读取 SVG 的自然尺寸（优先 viewBox，其次 width/height 属性）。 */
+		function naturalSvgSize(svgEl) {
+			const viewBox = svgEl.viewBox !== undefined && svgEl.viewBox.baseVal !== null ? svgEl.viewBox.baseVal : null;
+			const width = viewBox !== null && viewBox.width > 0 ? viewBox.width : Number(svgEl.getAttribute('width'));
+			const height = viewBox !== null && viewBox.height > 0 ? viewBox.height : Number(svgEl.getAttribute('height'));
+			if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return undefined;
+			return { width, height };
+		}
+
+		/**
+		 * 复制 PNG 的缩放：目标面积取「屏幕像素总数 / 4」（用 devicePixelRatio 折算物理像素），
+		 * 这样足够清晰而文件不会过大；最多放大 4×，并保留 4096 边长 / 16MP 安全上限。
+		 * @param width - 图表自然宽度。
+		 * @param height - 图表自然高度。
+		 */
+		function copyPngScale(width, height) {
+			const screen = typeof window === 'undefined' ? undefined : window.screen;
+			const dpr = typeof window === 'undefined' || !(Number(window.devicePixelRatio) > 0) ? 1 : window.devicePixelRatio;
+			const screenArea = screen === undefined ? 0 : Math.max(0, Number(screen.width) || 0) * Math.max(0, Number(screen.height) || 0) * dpr * dpr;
+			const targetArea = screenArea > 0 ? screenArea / 4 : width * height * 4;
+			return Math.min(4, Math.sqrt(targetArea / (width * height)), 4096 / Math.max(width, height), Math.sqrt(16_000_000 / (width * height)));
+		}
+
+		/** 把页面里渲染的 SVG 克隆、固化主题变量、填卡片背景，栅格化为 PNG Blob。 */
+		async function renderSvgPng(svgEl, card, scale) {
+			const size = naturalSvgSize(svgEl);
+			if (size === undefined) throw new Error('invalid SVG size');
+			const clone = svgEl.cloneNode(true);
+			const computed = getComputedStyle(svgEl);
+			// 把 CSS 变量链（--_x → var(--pele-x)）的当前计算值固化成内联值。
+			for (const name of ['--_bg', '--_fg', '--_m', '--_l', '--_s', '--_a', '--_b', '--_c', '--_r', '--_tw', '--_fm']) {
+				const value = computed.getPropertyValue(name).trim();
+				if (value !== '') clone.style.setProperty(name, value);
+			}
+			clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+			clone.setAttribute('width', String(Math.round(size.width)));
+			clone.setAttribute('height', String(Math.round(size.height)));
+			clone.style.removeProperty('width');
+			clone.style.removeProperty('height');
+			clone.style.removeProperty('max-width');
+			clone.style.removeProperty('display');
+
+			const width = Math.max(1, Math.round(size.width * scale));
+			const height = Math.max(1, Math.round(size.height * scale));
+			const serialized = new XMLSerializer().serializeToString(clone);
+			const url = URL.createObjectURL(new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' }));
+			const image = new Image();
+			await new Promise((resolve, reject) => {
+				image.onload = resolve;
+				image.onerror = () => reject(new Error('SVG image load failed'));
+				image.src = url;
+			});
+			URL.revokeObjectURL(url);
+
+			// 背景取卡片实际背景（透明时退回白色），保证 PNG 在任何查看器里都清晰。
+			let background = computed.getPropertyValue('--_bg').trim();
+			if (background === '' || background === 'transparent' || /rgba\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\)/.test(background)) {
+				const cardBackground = card === null ? 'rgb(255, 255, 255)' : getComputedStyle(card).backgroundColor;
+				background = cardBackground === 'rgba(0, 0, 0, 0)' ? 'rgb(255, 255, 255)' : cardBackground;
+			}
+
+			const canvas = document.createElement('canvas');
+			canvas.width = width;
+			canvas.height = height;
+			const context = canvas.getContext('2d');
+			if (context === null) throw new Error('canvas unavailable');
+			context.fillStyle = background;
+			context.fillRect(0, 0, width, height);
+			context.drawImage(image, 0, 0, width, height);
+
+			const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+			if (blob === null) throw new Error('PNG encode failed');
+			return blob;
 		}
 
 		/** 头部右侧的尺寸/体积小徽章。 */
@@ -892,7 +1010,22 @@ window.__ModuleLoader__.load({
 			const [open, setOpen] = React.useState(false);
 			const [hovered, setHovered] = React.useState(null);
 			const [failed, setFailed] = React.useState(false);
+			const [copyState, setCopyState] = React.useState('idle');
+			const copyTimerRef = React.useRef(null);
 			const wrapRef = React.useRef(null);
+
+			// 复制成功/失败的状态提示 1.6s 后自动恢复。
+			const flashCopy = (state) => {
+				setCopyState(state);
+				if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current);
+				copyTimerRef.current = setTimeout(() => {
+					copyTimerRef.current = null;
+					setCopyState('idle');
+				}, 1600);
+			};
+			React.useEffect(() => () => {
+				if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current);
+			}, []);
 
 			React.useEffect(() => {
 				if (!open) return undefined;
@@ -922,77 +1055,49 @@ window.__ModuleLoader__.load({
 				setOpen(false);
 			};
 
-			/** 导出 PNG：克隆页面上渲染的 SVG、固化主题色、按 2x 栅格化。 */
+			/** 导出 PNG：克隆页面上渲染的 SVG、固化主题色、按 2x 栅格化后下载。 */
 			const savePng = async () => {
 				setOpen(false);
 				try {
-					// 找到卡片里查看器已经渲染的那份 SVG（拿当前主题的计算值）。
-					const card = wrapRef.current === null ? null : wrapRef.current.closest('[data-tool="pele_draw"]');
-					const host = card === null ? null : card.querySelector('[data-pele-viewer]');
-					const svgEl = host === null ? null : host.querySelector('svg');
+					const { card, svgEl } = findRenderedSvg(wrapRef.current);
 					if (svgEl === null) throw new Error('rendered SVG not found');
-
-					const clone = svgEl.cloneNode(true);
-					const computed = getComputedStyle(svgEl);
-					// 把 CSS 变量链（--_x → var(--pele-x)）的当前计算值固化成内联值。
-					for (const name of ['--_bg', '--_fg', '--_m', '--_l', '--_s', '--_a', '--_b', '--_c', '--_r', '--_tw', '--_fm']) {
-						const value = computed.getPropertyValue(name).trim();
-						if (value !== '') clone.style.setProperty(name, value);
-					}
-					clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-
-					const viewBox = svgEl.viewBox !== undefined && svgEl.viewBox.baseVal !== null ? svgEl.viewBox.baseVal : null;
-					const rawWidth = viewBox !== null && viewBox.width > 0 ? viewBox.width : Number(svgEl.getAttribute('width'));
-					const rawHeight = viewBox !== null && viewBox.height > 0 ? viewBox.height : Number(svgEl.getAttribute('height'));
-					if (!Number.isFinite(rawWidth) || !Number.isFinite(rawHeight) || rawWidth <= 0 || rawHeight <= 0) {
-						throw new Error('invalid SVG size');
-					}
-					// 查看器给根 <svg> 加了 100% 尺寸用于矢量缩放；导出时改回自然尺寸，
-					// 否则 SVG 作为图片加载会按默认视口（300×150）栅格化，PNG 反而发糊。
-					clone.setAttribute('width', String(Math.round(rawWidth)));
-					clone.setAttribute('height', String(Math.round(rawHeight)));
-					clone.style.removeProperty('width');
-					clone.style.removeProperty('height');
-					clone.style.removeProperty('max-width');
-					clone.style.removeProperty('display');
-					// 2x 输出；超长边/超面积时等比降级，避免 canvas 过大。
-					const scale = Math.min(2, 4096 / Math.max(rawWidth, rawHeight), Math.sqrt(16_000_000 / (rawWidth * rawHeight)));
-					const width = Math.max(1, Math.round(rawWidth * scale));
-					const height = Math.max(1, Math.round(rawHeight * scale));
-
-					const serialized = new XMLSerializer().serializeToString(clone);
-					const url = URL.createObjectURL(new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' }));
-					const image = new Image();
-					await new Promise((resolve, reject) => {
-						image.onload = resolve;
-						image.onerror = () => reject(new Error('SVG image load failed'));
-						image.src = url;
-					});
-					URL.revokeObjectURL(url);
-
-					// 背景取卡片实际背景（透明时退回白色），保证 PNG 在任何查看器里都清晰。
-					let background = computed.getPropertyValue('--_bg').trim();
-					if (background === '' || background === 'transparent' || /rgba\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\)/.test(background)) {
-						const cardBackground = card === null ? 'rgb(255, 255, 255)' : getComputedStyle(card).backgroundColor;
-						background = cardBackground === 'rgba(0, 0, 0, 0)' ? 'rgb(255, 255, 255)' : cardBackground;
-					}
-
-					const canvas = document.createElement('canvas');
-					canvas.width = width;
-					canvas.height = height;
-					const context = canvas.getContext('2d');
-					if (context === null) throw new Error('canvas unavailable');
-					context.fillStyle = background;
-					context.fillRect(0, 0, width, height);
-					context.drawImage(image, 0, 0, width, height);
-
-					const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-					if (blob === null) throw new Error('PNG encode failed');
+					const size = naturalSvgSize(svgEl);
+					if (size === undefined) throw new Error('invalid SVG size');
+					// 下载仍按 2x 输出；超长边/超面积时等比降级，避免 canvas 过大。
+					const scale = Math.min(2, 4096 / Math.max(size.width, size.height), Math.sqrt(16_000_000 / (size.width * size.height)));
+					const blob = await renderSvgPng(svgEl, card, scale);
 					triggerDownload(blob, `${baseName}.png`);
 					setFailed(false);
 				} catch (error) {
 					console.warn('[dsh-pele] PNG 导出失败', error);
 					setFailed(true);
+				}
+			};
+
+			/** 复制 PNG 到剪贴板：面积按屏幕像素 / 4 自适应（见 copyPngScale）。 */
+			const copyPng = async () => {
+				setOpen(false);
+				try {
+					const { card, svgEl } = findRenderedSvg(wrapRef.current);
+					if (svgEl === null) throw new Error('rendered SVG not found');
+					const size = naturalSvgSize(svgEl);
+					if (size === undefined) throw new Error('invalid SVG size');
+					const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard;
+					if (clipboard === undefined || typeof clipboard.write !== 'function' || typeof ClipboardItem === 'undefined') {
+						throw new Error('clipboard API unavailable');
+					}
+					const blobPromise = renderSvgPng(svgEl, card, copyPngScale(size.width, size.height));
+					try {
+						// ClipboardItem 支持 Promise<Blob>：写入仍在用户点击手势内，Safari 等更稳。
+						await clipboard.write([new ClipboardItem({ 'image/png': blobPromise })]);
+					} catch (promiseError) {
+						const blob = await blobPromise;
+						await clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+					}
+					flashCopy('done');
+				} catch (error) {
+					console.warn('[dsh-pele] 复制 PNG 失败', error);
+					flashCopy('failed');
 				}
 			};
 
@@ -1016,7 +1121,35 @@ window.__ModuleLoader__.load({
 
 			return h(
 				'div',
-				{ ref: wrapRef, style: { position: 'relative', flex: 'none', display: 'inline-flex' } },
+				{ ref: wrapRef, style: { position: 'relative', flex: 'none', display: 'inline-flex', gap: 4 } },
+				h(
+					'button',
+					{
+						type: 'button',
+						'data-copy': 'pele-png',
+						'aria-label': copyState === 'done' ? t('copy.done') : t('copy.button'),
+						title: copyState === 'failed' ? t('copy.failed') : copyState === 'done' ? t('copy.done') : t('copy.button'),
+						onClick: copyPng,
+						style: {
+							display: 'inline-flex',
+							alignItems: 'center',
+							justifyContent: 'center',
+							width: 24,
+							height: 24,
+							padding: 0,
+							border: '1px solid var(--dsw-alias-border-l1)',
+							borderRadius: 6,
+							background: copyState === 'done' ? 'var(--dsw-alias-bg-layer-2)' : 'transparent',
+							color: copyState === 'failed'
+								? 'var(--dsw-alias-state-error-primary)'
+								: copyState === 'done'
+									? 'var(--dsw-alias-state-success-primary)'
+									: 'var(--dsw-alias-label-secondary)',
+							cursor: 'pointer',
+						},
+					},
+					copyState === 'done' ? h(CheckGlyph, {}) : copyState === 'failed' ? h(AlertGlyph, {}) : h(CopyGlyph, {}),
+				),
 				h(
 					'button',
 					{

@@ -10,11 +10,12 @@
 
 用 [pele](https://github.com/obsidianmd/pele)（Mermaid → SVG 渲染器）在 **DeepSeek Harness（DSH）** 会话里绘图：模型调用工具 `pele_draw` 提交 Mermaid 源码，Host 端用 pele 把图渲染成 SVG（不占模型上下文），Web 会话里由客户端插件把该工具调用渲染成**内联图表卡片**；卡片右上角可把图下载为 **SVG** 或 **PNG**，不写工作区文件。
 
-- 目标 profile：`web`（DSH 0.2.1-rc.2）
+- 目标 profile：`web`（DSH 0.2.1-rc.2 起；已在 0.2.3-alpha.2 实测通过）
 - 版本：**0.1.3**（开源版本；尚未发布到 npm，可用本地目录或 Git 仓库安装）
 - 0.1.3 变更：卡片标题栏显示**图表类型**（流程图/时序图/饼图…）、**双击切换全屏**（全屏里再双击退出）、vendored pele 升级至 **1.13.0**（明细见 [CHANGELOG.md](CHANGELOG.md)）
 - 0.1.2 变更：查看器改为**点击激活**（未激活时悬停滚轮照常滚动页面）、放大按矢量重绘不再发糊、vendored pele 升级至 **1.12.0**
 - 仓库：<https://github.com/hesheng01/dsh-pele>
+- 市场收录：<https://awesome-dsh-plugin.com/p/hesheng01/dsh-pele--plugin/>（awesome-dsh-plugin 目录；从仓库安装：`dsh plugin --profile web add github:hesheng01/dsh-pele#path:/plugin`）
 - 纯 JS、无构建步骤、无运行时 npm 依赖（pele 以 MIT 许可 vendored 在 `plugin/vendor/`）
 
 ## 效果
@@ -123,7 +124,7 @@ pele_draw({
 - 支持 pele 1.13.0 的全部 33 种 Mermaid 12.1 图表类型：flowchart、sequenceDiagram、classDiagram、stateDiagram-v2、erDiagram、gantt、pie、quadrantChart、xychart-beta、mindmap、timeline、journey、gitGraph、sankey-beta、block-beta、packet-beta、kanban、architecture-beta、radar-beta、treemap、info、agentflow、usecase、railroad、treeView、venn、cynefin、wardley、swimlane、ishikawa、eventmodeling、C4、requirementDiagram。
 - 语法错误会返回 Mermaid 行号/列号与片段，模型可自行修正后重试。
 - 卡片跟随 DSH 明/暗主题：pele 的 `--pele-*` 颜色变量映射到 `--dsw-alias-*` 主题 token，同一份 SVG 无需重渲染。
-- 卡片显示：**图表类型**（如「流程图」「时序图」「饼图」，跟随 UI 语言）、标题、尺寸与体积徽章、可交互 SVG；右上角下载菜单提供「下载 SVG」（主题中立的矢量图）与「下载 PNG」（跟随当前明/暗主题、2x 栅格化、背景取卡片背景）；图表采用「点击激活」交互：点击后可用滚轮缩放、右键拖动、左键框选、双击全屏、中键复位，未激活时滚轮滚动页面。
+- 卡片显示：**图表类型**（如「流程图」「时序图」「饼图」，跟随 UI 语言）、标题、尺寸与体积徽章、可交互 SVG；右上角提供「复制为 PNG」（面积约屏幕像素的 1/4，清晰且文件小）与下载菜单：「下载 SVG」（主题中立的矢量图）/「下载 PNG」（跟随当前明/暗主题、2x 栅格化、背景取卡片背景）；图表采用「点击激活」交互：点击后可用滚轮缩放、右键拖动、左键框选、双击全屏、中键复位，未激活时滚轮滚动页面。
 
 ## 系统提示（prompt）
 
@@ -148,7 +149,7 @@ pele_draw({
 | 项目 | 结果 | 方式 |
 | --- | --- | --- |
 | 离线渲染自检 | 23/23 通过 + 4 类错误路径 + 对比度校正断言 | `node scripts/selftest.mjs` |
-| 卡片组件 SSR 测试 | 15/15 通过（含图表类型标签/默认未激活/查看器可聚焦/激活提示/下载入口/菜单默认关闭/无 SVG 不显示/配色断言） | `node scripts/card-ssr-test.mjs` |
+| 卡片组件 SSR 测试 | 16/16 通过（含图表类型标签/默认未激活/查看器可聚焦/激活提示/下载入口/菜单默认关闭/无 SVG 不显示/配色断言） | `node scripts/card-ssr-test.mjs` |
 | 双击全屏交互测试 | 8/8 通过（单击只激活、双击进/出全屏、工具栏保护、拖拽后 400ms 防误触、3px 抖动阈值、detail=2 不框选） | `node scripts/card-interaction-test.mjs`（jsdom + React 18 挂载卡片、派发真实鼠标事件） |
 | 33 类语料遍历 | 33/33 图表类型成功，0 失败 | `node scripts/build-traversal-report.mjs`（与 `pele_draw` 同一渲染链路），报告见 `research/traversal-report.json` |
 | 渲染结果视觉核验 | 33 种图表全部正确渲染 | `deliverables/traversal-gallery.png`（由 33 个真实 SVG 内联生成） |

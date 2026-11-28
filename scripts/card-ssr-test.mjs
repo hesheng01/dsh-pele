@@ -94,6 +94,9 @@ const Zh = {
 	'download.svgHint': '矢量图（主题中立）',
 	'download.pngHint': '位图（当前主题）',
 	'download.failed': '导出失败，请重试',
+	'copy.button': '复制为 PNG',
+	'copy.done': '已复制到剪贴板',
+	'copy.failed': '复制失败，可改用下载',
 	'viewer.hint': '滚轮缩放 · 右键拖动 · 左键框选 · 双击全屏 · 中键复位',
 	'viewer.hintFullscreen': '滚轮缩放 · 右键拖动 · 左键框选 · 双击或 Esc 退出全屏 · 中键复位',
 	'viewer.activate': '点击开始交互 · 双击全屏 · 未激活时滚轮滚动页面',
@@ -199,6 +202,22 @@ check('标题栏显示当前图表类型（时序图）', () => {
 	});
 	assert.ok(html.includes('时序图'), '应显示类型名称');
 	assert.ok(html.includes('登录时序'), '应显示标题');
+});
+
+check('头部有「复制为 PNG」按钮，与下载入口并排', () => {
+	const html = render({
+		phase: 'result',
+		block: {
+			kind: 'tool-result',
+			isError: false,
+			content: [],
+			call: { name: 'pele_draw', argsRaw },
+			meta: okMeta,
+		},
+	});
+	assert.ok(html.includes('data-copy="pele-png"'), '复制按钮存在');
+	assert.ok(html.includes('aria-label="复制为 PNG"'), '复制按钮可访问名');
+	assert.ok(html.includes('data-download="pele-diagram"'), '下载按钮仍在');
 });
 
 check('交互查看器：工具栏与提示齐全，但全屏层默认不出现', () => {

@@ -204,7 +204,7 @@ export function apply(ctx, rawConfig) {
 					name: 'tool:pele-diagrams',
 					// 2100=TOOL_WEB_FETCH、2200=TOOL_LSP 之间：紧邻其它"可视化/获取"类工具提示。
 					order: 2150,
-					text: ({ scope }) => (tools.get(TOOL_NAME, scope) === undefined ? '' : PROMPT_TEXT),
+					text: ({ scope, toolSet }) => (tools.get(TOOL_NAME, scope, toolSet) === undefined ? '' : PROMPT_TEXT),
 				}),
 			);
 		}
