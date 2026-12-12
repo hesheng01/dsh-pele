@@ -10,8 +10,9 @@
 
 Draw diagrams in **DeepSeek Harness (DSH)** sessions with [pele](https://github.com/obsidianmd/pele) (a Mermaid → SVG renderer). The model calls the `pele_draw` tool with Mermaid source; the Host renders it to SVG with pele (keeping the SVG out of the model context), and the Web client turns that tool call into an **inline diagram card**. The card offers **SVG** / **PNG** downloads from its top-right corner, and the plugin never writes workspace files.
 
-- Target profile: `web` (DSH 0.2.1-rc.2 and later; verified on **0.3.0-alpha.1**; `engines.dsh`: `>=0.2.3-alpha.2`)
+- Target profile: `web` (DSH 0.2.1-rc.2 and later; verified on **0.3.0-alpha.1** and **0.2.3-alpha.4**; `engines.dsh`: `>=0.2.1-rc.2`)
 - Version: **0.1.5** (open-source release; not published to npm yet — install from a local directory or Git)
+- Unreleased: on older DSH (0.2.1-rc.2 ~ 0.2.2) the prompt section falls back to `systemPrompt.section` alongside 0.3's `guidance`; `engines.dsh` relaxed to `>=0.2.1-rc.2`
 - What's new in 0.1.5: adapted to **DSH 0.3** (system-prompt section moved to `ToolDefinition.guidance`, client half re-verified on **React 19**, `engines.dsh` declared, Host contract test added); fixed off-centre framing after zoom (zoom/pan clamped per axis)
 - What's new in 0.1.2: click-to-activate viewer (hover no longer hijacks the wheel), crisp vector re-render while zooming, and vendored pele upgraded to **1.12.0** (details in [CHANGELOG.md](CHANGELOG.md))
 - What's new in 0.1.4: a **Copy as PNG** button (sized at about 1/4 of the screen pixel count and written straight to the clipboard) and verified compatibility with **DSH 0.2.3-alpha.2**
@@ -134,7 +135,9 @@ The tool result contains only a summary (type / size / bytes). **The SVG never e
 
 When `config.prompt` is `true` (default), the plugin attaches a `## Diagrams (pele_draw)` section to the tool's `guidance` (`order: TOOL_WEB_FETCH`), covering: when to call `pele_draw`, that the first line must be a diagram-type keyword, one call per diagram, that mindmap node text must not start with `mindmap`, that syntax errors should be fixed using the reported line numbers, and that the model should not paste SVG or the whole Mermaid source into its reply. The text is static (KV-cache friendly).
 
-Since DSH 0.3 the tool registry renders `guidance` only for a scope whose registrations resolve the tool, so prompt visibility and callability cannot drift apart; the plugin no longer reads `ctx.tools.get(name, scope)` itself (that API went away with the root-registry rework). `guidance.retirement` covers the session that saw the section before the tool disappeared.
+Since DSH 0.2.3-alpha.2 the tool registry renders `guidance` only for a scope whose registrations resolve the tool, so prompt visibility and callability cannot drift apart; the plugin no longer reads `ctx.tools.get(name, scope)` itself. `guidance.retirement` covers the session that saw the section before the tool disappeared.
+
+Older 0.2.1-rc.2 ~ 0.2.2 releases have no `guidance`: there the plugin falls back to `ctx.systemPrompt.section()` + `ctx.tools.get(name, scope, toolSet)` with the same prompt text. The switch is `ctx.tools.include`, which only the 0.2.3-alpha.2+ root registry has.
 
 > Note: in mindmaps, node text starting with `mindmap` hits a known pele/Mermaid lexer quirk (`Mindmap` / `MINDMAP` are affected too): the word is tokenized as the `MINDMAP` keyword and the parse fails with `got 'MINDMAP'`. Write "mindmap overview" instead, quote it (`"mindmap"`), or use the `mm[mindmap]` form.
 

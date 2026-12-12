@@ -11,7 +11,8 @@ DSH bundle：注册模型工具 **`pele_draw`**，用 [pele](https://github.com/
 
 ## 兼容性
 
-- 目标 DSH：**0.3.0-alpha.1**；`engines.dsh` 声明 `>=0.2.3-alpha.2`（`ToolDefinition.guidance` 与 React 19 客户端运行时的最低版本）。
+- 目标 DSH：**0.3.0-alpha.1**（也在 **0.2.3-alpha.4** 上验证过）；`engines.dsh` 声明 `>=0.2.1-rc.2`。
+- 提示段按注册表形态自动选链路：`ctx.tools.include` 存在时用 `ToolDefinition.guidance`（0.2.3-alpha.2 起），否则退回 `systemPrompt.section()` + `tools.get(name, scope, toolSet)`（0.2.1-rc.2 ~ 0.2.2）。
 - 客户端半身是纯 JS 浏览器 bundle（不经过 tsdown 构建）：注册 `window.__ModuleLoader__.load({ id, factory })`，从共享模块表取 React 19；没有编译期 CSS，因此不需要随 `client-module-metadata` 一起重建。
 
 ## 安装

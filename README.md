@@ -10,8 +10,9 @@
 
 用 [pele](https://github.com/obsidianmd/pele)（Mermaid → SVG 渲染器）在 **DeepSeek Harness（DSH）** 会话里绘图：模型调用工具 `pele_draw` 提交 Mermaid 源码，Host 端用 pele 把图渲染成 SVG（不占模型上下文），Web 会话里由客户端插件把该工具调用渲染成**内联图表卡片**；卡片右上角可把图下载为 **SVG** 或 **PNG**，不写工作区文件。
 
-- 目标 profile：`web`（DSH 0.2.1-rc.2 起；已在 **0.3.0-alpha.1** 实测通过；`engines.dsh`：`>=0.2.3-alpha.2`）
+- 目标 profile：`web`（DSH 0.2.1-rc.2 起；已在 **0.3.0-alpha.1** 与 **0.2.3-alpha.4** 实测通过；`engines.dsh`：`>=0.2.1-rc.2`）
 - 版本：**0.1.5**（开源版本；尚未发布到 npm，可用本地目录或 Git 仓库安装）
+- 未发布：旧版（0.2.1-rc.2 ~ 0.2.2）提示段退回 `systemPrompt.section`，与 0.3 的 `guidance` 并存；`engines.dsh` 放宽到 `>=0.2.1-rc.2`
 - 0.1.5 变更：适配 **DSH 0.3**（系统提示段迁到 `ToolDefinition.guidance`、客户端在 **React 19** 下复核、清单声明 `engines.dsh`、新增 Host 契约测试）；修复放大后不居中（缩放/平移按轴夹紧）
 - 0.1.4 变更：右上角新增「**复制为 PNG**」（屏幕像素 / 4 自适应尺寸，直接进剪贴板）、适配并实测 **DSH 0.2.3-alpha.2**
 - 0.1.3 变更：卡片标题栏显示**图表类型**（流程图/时序图/饼图…）、**双击切换全屏**（全屏里再双击退出）、vendored pele 升级至 **1.13.0**（明细见 [CHANGELOG.md](CHANGELOG.md)）
@@ -134,7 +135,9 @@ pele_draw({
 
 插件把一段 `## 图表（pele_draw）` 说明挂在工具的 `guidance` 上（`config.prompt: true` 时；`order` 为 `TOOL_WEB_FETCH`），点明：何时该用 pele_draw、首行必须是图表类型关键字、一张图一次调用、mindmap 节点文本不要以 `mindmap` 开头、语法错误按行号修正、不要在回复里重复粘贴 SVG。文本是静态的（不破坏请求前缀的 KV 缓存）。
 
-DSH 0.3 起，工具注册表只为**当前作用域能解析到该工具**的调用方渲染 `guidance`，因此「提示可见」与「工具可调」天然一致，插件不再自己用 `ctx.tools.get(name, scope)` 判断（该 API 在 0.3 已随根注册表改造移除）。工具在会话内消失时，`guidance.retirement` 给出收尾说明。
+DSH 0.2.3-alpha.2 起（含 0.3），工具注册表只为**当前作用域能解析到该工具**的调用方渲染 `guidance`，因此「提示可见」与「工具可调」天然一致，插件不再自己用 `ctx.tools.get(name, scope)` 判断。工具在会话内消失时，`guidance.retirement` 给出收尾说明。
+
+更早的 0.2.1-rc.2 ~ 0.2.2 没有 `guidance`：此时插件自动退回 `ctx.systemPrompt.section()` + `ctx.tools.get(name, scope, toolSet)` 的旧链路，提示文本完全相同。判定依据是 `ctx.tools.include` 是否存在（0.2.3-alpha.2 起才有）。
 
 > 备注：mindmap 里「节点文本以 mindmap 开头」是 pele/Mermaid 词法器的已知坑（`Mindmap`/`MINDMAP` 同样中招），会被词法成 `MINDMAP` 关键字导致 `got 'MINDMAP'` 语法错误。可写成「思维导图 mindmap」、加引号 `"mindmap"`，或用 `mm[mindmap]` 形式。
 

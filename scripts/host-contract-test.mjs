@@ -52,6 +52,10 @@ function makeCtx() {
 		get(name) {
 			if (name === 'tools') {
 				return {
+					// 0.2.3-alpha.2 起（含 0.3）的根注册表带 include()；apply() 用它区分新旧链路。
+					include() {
+						return () => {};
+					},
 					register(tool) {
 						registered.push(tool);
 						const dispose = () => {
@@ -70,6 +74,44 @@ function makeCtx() {
 		},
 	};
 	return { ctx, registered, disposeAll: () => { for (const dispose of disposers) dispose(); }, disposedCount: () => disposed };
+}
+
+/**
+ * 旧执行器（0.2.1-rc.2 ~ 0.2.2）的假上下文：没有 include()，用 systemPrompt + tools.get 判可见性。
+ * @param visible - tools.get 是否返回工具定义（false 表示当前作用域看不到 pele_draw）。
+ */
+function makeLegacyCtx(visible = true) {
+	const registered = [];
+	const sections = [];
+	const ctx = {
+		get(name) {
+			if (name === 'tools') {
+				return {
+					register(tool) {
+						registered.push(tool);
+						return () => {};
+					},
+					get(toolName) {
+						return visible && toolName === 'pele_draw' ? registered[0] : undefined;
+					},
+				};
+			}
+			if (name === 'systemPrompt') {
+				return {
+					section(section) {
+						sections.push(section);
+						return () => {};
+					},
+				};
+			}
+			return undefined;
+		},
+		effect(fn) {
+			const dispose = fn();
+			return typeof dispose === 'function' ? dispose : () => {};
+		},
+	};
+	return { ctx, registered, sections };
 }
 
 let failures = 0;
@@ -115,6 +157,25 @@ await check('系统提示段走 ToolDefinition.guidance（0.3 API，不再用 sy
 	assert.ok(tool.guidance.retirement.length > 0, '声明 retirement 文案');
 	// 旧模式必须彻底消失：它依赖 0.3 已删除的按作用域读取。
 	assert.ok(!('systemPrompt' in fake.ctx), '不应再触达 systemPrompt 服务');
+});
+
+await check('旧执行器（无 include）：退回 systemPrompt.section + tools.get 判可见性', async () => {
+	const fake = makeLegacyCtx(true);
+	plugin.apply(fake.ctx, { prompt: true });
+	const tool = fake.registered[0];
+	assert.equal(tool.guidance, undefined, '旧执行器不声明 guidance');
+	assert.equal(fake.sections.length, 1, '应注册一个提示段');
+	const section = fake.sections[0];
+	assert.equal(section.name, 'tool:pele-diagrams');
+	assert.equal(section.order, 2150, '旧链路沿用数值顺序 2150');
+	assert.equal(typeof section.text, 'function', '可见性由 text 回调按作用域判断');
+	assert.ok(section.text({ scope: {}, toolSet: {} }).includes('## 图表（pele_draw）'), '工具可见时应给出提示');
+});
+
+await check('旧执行器：作用域看不到工具时提示段为空', async () => {
+	const fake = makeLegacyCtx(false);
+	plugin.apply(fake.ctx, { prompt: true });
+	assert.equal(fake.sections[0].text({ scope: {}, toolSet: {} }), '', '工具不可见时提示应为空串');
 });
 
 await check('config.prompt: false 时不声明 guidance，工具仍注册', async () => {

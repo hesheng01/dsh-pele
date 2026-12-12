@@ -61,11 +61,14 @@ function normalizeConfig(raw) {
 }
 
 /**
- * 工具的系统提示段（DSH 0.3 起由 ToolDefinition.guidance 承载）。
+ * 工具的系统提示段。
  *
- * 0.2.x 的写法是 `ctx.systemPrompt.section()` + `ctx.tools.get(name, scope)` 自行判断可见性；
- * 0.3 的根注册表删除了按作用域读取工具的能力，改为注册表只为「当前作用域能解析到该工具」
- * 的调用方渲染 guidance —— 可见性与工具表天然一致，插件不再自己判断。
+ * 两条链路并存（见 apply() 里的 rootRegistry 判定）：
+ *   - DSH 0.2.3-alpha.2 起（含 0.3）：挂在工具的 `guidance` 上，注册表只为「当前作用域能解析到
+ *     该工具」的调用方渲染它，可见性与工具表天然一致；
+ *   - 更早的 0.2.1-rc.2 ~ 0.2.2：`ctx.systemPrompt.section()` + `ctx.tools.get(name, scope, toolSet)`
+ *     自行判断可见性。
+ * 同一段文本走两条链路，因此两种环境下的提示内容完全一致。
  *
  * 内容保持稳定，避免破坏请求前缀的 KV 缓存；写入的是「何时用、怎么避坑」而不是使用细节。
  */
@@ -90,6 +93,13 @@ export function apply(ctx, rawConfig) {
 	const tools = ctx.get('tools');
 	if (tools === undefined) return;
 
+	// 兼容两条提示链路：
+	//   - 0.2.3-alpha.2 起（含 0.3）的工具执行器是根注册表，带 include()，提示段用 ToolDefinition.guidance；
+	//   - 更早的执行器（0.2.1-rc.2 ~ 0.2.2）没有 guidance，也没有 include()，仍用
+	//     systemPrompt.section() + tools.get(name, scope, toolSet) 自行判断可见性。
+	// 这样同一个包可以同时跑在旧版与 0.3 上，不必为了新版牺牲旧版。
+	const rootRegistry = typeof tools.include === 'function';
+
 	const disposers = [];
 	disposers.push(
 		tools.register(
@@ -98,7 +108,7 @@ export function apply(ctx, rawConfig) {
 				timeoutMs: cfg.timeoutMs,
 				// 系统提示段：注册表只为能解析到该工具的作用域渲染它（等价于旧版按 Agent 判可见性）。
 				// config.prompt: false 时不声明 guidance，仅保留工具本身。
-				...(cfg.prompt
+				...(cfg.prompt && rootRegistry
 					? {
 							guidance: {
 								// 位置沿用旧数值 2150 的相邻槽位：web-fetch(2100) 与 lsp(2200) 之间。
@@ -212,7 +222,22 @@ export function apply(ctx, rawConfig) {
 		),
 	);
 
-	// 系统提示段随工具注册一起生效（见上方 guidance），这里不再单独 inject。
+	// 旧执行器：没有 guidance，退回「注册提示段 + 自己查工具可见性」的老做法。
+	if (cfg.prompt && !rootRegistry) {
+		const systemPrompt = ctx.get('systemPrompt');
+		if (systemPrompt !== undefined) {
+			disposers.push(
+				systemPrompt.section({
+					name: 'tool:pele-diagrams',
+					// 2100=TOOL_WEB_FETCH、2200=TOOL_LSP 之间：紧邻其它「可视化/获取」类工具提示。
+					order: 2150,
+					text: ({ scope, toolSet }) => (tools.get(TOOL_NAME, scope, toolSet) === undefined ? '' : PROMPT_TEXT),
+				}),
+			);
+		}
+	}
+
+	// 0.2.3-alpha.2 起：提示段随工具注册一起生效（见上方 guidance），不再单独 inject。
 	return () => {
 		for (const dispose of disposers) dispose();
 	};
