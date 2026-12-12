@@ -11,9 +11,8 @@
 Draw diagrams in **DeepSeek Harness (DSH)** sessions with [pele](https://github.com/obsidianmd/pele) (a Mermaid → SVG renderer). The model calls the `pele_draw` tool with Mermaid source; the Host renders it to SVG with pele (keeping the SVG out of the model context), and the Web client turns that tool call into an **inline diagram card**. The card offers **SVG** / **PNG** downloads from its top-right corner, and the plugin never writes workspace files.
 
 - Target profile: `web` (DSH 0.2.1-rc.2 and later; verified on **0.3.0-alpha.1**; `engines.dsh`: `>=0.2.3-alpha.2`)
-- Version: **0.1.6** (open-source release; not published to npm yet — install from a local directory or Git)
-- What's new in 0.1.6: fixed off-centre framing after zoom — zoom and pan are clamped per axis (an axis with spare room stays centred; an overflowing axis follows the cursor and stops at the edge)
-- What's new in 0.1.5: adapted to **DSH 0.3** — the system-prompt section moved from `systemPrompt.section()` + `tools.get(name, scope, toolSet)` to `ToolDefinition.guidance` (the 0.3 root tool registry removed scope-based tool reads); the client half is re-verified on **React 19**; a Host contract test is new
+- Version: **0.1.4** (open-source release; not published to npm yet — install from a local directory or Git)
+- Unreleased: adapted to **DSH 0.3** (system-prompt section moved to `ToolDefinition.guidance`, client half re-verified on **React 19**, `engines.dsh` declared, Host contract test added); fixed off-centre framing after zoom (zoom/pan clamped per axis)
 - What's new in 0.1.2: click-to-activate viewer (hover no longer hijacks the wheel), crisp vector re-render while zooming, and vendored pele upgraded to **1.12.0** (details in [CHANGELOG.md](CHANGELOG.md))
 - What's new in 0.1.4: a **Copy as PNG** button (sized at about 1/4 of the screen pixel count and written straight to the clipboard) and verified compatibility with **DSH 0.2.3-alpha.2**
 - What's new in 0.1.3: the card header now shows the **diagram type** (flowchart, sequence, pie, …), **double-click toggles fullscreen** (double-click again inside fullscreen to exit), and vendored pele upgraded to **1.13.0** (details in [CHANGELOG.md](CHANGELOG.md))
