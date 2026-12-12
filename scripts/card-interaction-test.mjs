@@ -59,6 +59,7 @@ for (const [name, value] of Object.entries({
 	Element: window.Element,
 	Node: window.Node,
 	MouseEvent: window.MouseEvent,
+	WheelEvent: window.WheelEvent,
 	Event: window.Event,
 	getComputedStyle: window.getComputedStyle.bind(window),
 	IS_REACT_ACT_ENVIRONMENT: true,
@@ -198,11 +199,36 @@ const doubleClick = async (target) => {
 	await fire(target, 'dblclick', { detail: 2 });
 };
 
-/** jsdom 默认 getBoundingClientRect 全 0，这里给查看器一个 800×600 的视口。 */
+/**
+ * jsdom 没有布局：给查看器一个可控视口（900×559，接近真实卡片），
+ * 并在原型上打桩，使挂载当次的 fit() 就能拿到尺寸。
+ */
+const VIEW = { cw: 900, ch: 559 };
+{
+	const elementProto = window.Element.prototype;
+	const baseRect = elementProto.getBoundingClientRect;
+	const cwGetter = Object.getOwnPropertyDescriptor(window.HTMLElement.prototype, 'clientWidth')?.get;
+	const chGetter = Object.getOwnPropertyDescriptor(window.HTMLElement.prototype, 'clientHeight')?.get;
+	const isViewer = (node) => typeof node.hasAttribute === 'function' && node.hasAttribute('data-pele-viewer');
+	Object.defineProperty(window.HTMLElement.prototype, 'clientWidth', {
+		configurable: true,
+		get() { return isViewer(this) ? VIEW.cw : (cwGetter?.call(this) ?? 0); },
+	});
+	Object.defineProperty(window.HTMLElement.prototype, 'clientHeight', {
+		configurable: true,
+		get() { return isViewer(this) ? VIEW.ch : (chGetter?.call(this) ?? 0); },
+	});
+	elementProto.getBoundingClientRect = function () {
+		if (isViewer(this)) return { left: 0, top: 0, right: VIEW.cw, bottom: VIEW.ch, width: VIEW.cw, height: VIEW.ch, x: 0, y: 0 };
+		return baseRect.call(this);
+	};
+}
+
+/** 兼容旧用例：返回查看器并把视口设回 800×600。 */
 const stubRect = () => {
-	const host = viewer();
-	host.getBoundingClientRect = () => ({ left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600, x: 0, y: 0 });
-	return host;
+	VIEW.cw = 800;
+	VIEW.ch = 600;
+	return viewer();
 };
 
 /** 退出全屏会让卡片内查看器失活（焦点离开卡片），需要时重新点一下激活。 */
@@ -210,6 +236,58 @@ const ensureActive = async (host) => {
 	if (host.getAttribute('data-pele-active') === 'true') return;
 	await fire(host, 'mousedown', { clientX: 100, clientY: 100 });
 	assert.equal(host.getAttribute('data-pele-active'), 'true', '查看器应被点击激活');
+};
+
+/** 读取查看器里承载 SVG 的画布层几何（px）。 */
+const canvasBox = () => {
+	const svg = viewer().querySelector('svg[xmlns]');
+	assert.ok(svg !== null, '查看器里应有注入的图表 SVG');
+	const canvas = svg.parentElement;
+	return {
+		left: parseFloat(canvas.style.left),
+		top: parseFloat(canvas.style.top),
+		width: parseFloat(canvas.style.width),
+		height: parseFloat(canvas.style.height),
+	};
+};
+
+/** 在查看器坐标 (x, y) 处滚轮缩放；deltaY < 0 为放大。 */
+const wheelAt = async (host, deltaY, x, y) => {
+	const event = new window.WheelEvent('wheel', {
+		bubbles: true,
+		cancelable: true,
+		view: window,
+		deltaY,
+		clientX: x,
+		clientY: y,
+	});
+	await act(async () => {
+		host.dispatchEvent(event);
+	});
+};
+
+/** 点工具栏「适应窗口」，按当前视口重算视图。 */
+const clickFit = async () => {
+	const button = viewer().querySelector('[aria-label="适应窗口"]');
+	assert.ok(button !== null, '缺少「适应窗口」按钮');
+	await fire(button, 'click', { detail: 1 });
+};
+
+/** 断言：有空白余量的轴必须居中，溢出的轴必须铺满视口。 */
+const assertNoDrift = (label) => {
+	const box = canvasBox();
+	const cx = box.left + box.width / 2;
+	const cy = box.top + box.height / 2;
+	if (box.width <= VIEW.cw + 0.5) {
+		assert.ok(Math.abs(cx - VIEW.cw / 2) < 0.6, `${label}: 横向应居中（dx=${(cx - VIEW.cw / 2).toFixed(1)}px）`);
+	} else {
+		assert.ok(box.left <= 0.5 && box.left + box.width >= VIEW.cw - 0.5, `${label}: 横向应铺满视口（left=${box.left.toFixed(1)}）`);
+	}
+	if (box.height <= VIEW.ch + 0.5) {
+		assert.ok(Math.abs(cy - VIEW.ch / 2) < 0.6, `${label}: 纵向应居中（dy=${(cy - VIEW.ch / 2).toFixed(1)}px）`);
+	} else {
+		assert.ok(box.top <= 0.5 && box.top + box.height >= VIEW.ch - 0.5, `${label}: 纵向应铺满视口（top=${box.top.toFixed(1)}）`);
+	}
 };
 
 let failures = 0;
@@ -303,6 +381,59 @@ await check('单击只激活查看器，不会误入全屏', async () => {
 	await fire(viewer(), 'click', { detail: 1 });
 	assert.equal(viewer().getAttribute('data-pele-active'), 'true', '单击应激活查看器');
 	assert.equal(overlay(), null, '单击不应进入全屏');
+});
+
+await check('缩放不漂移：仍有空白的轴保持居中，溢出的轴铺满视口', async () => {
+	VIEW.cw = 900;
+	VIEW.ch = 559;
+	const host = viewer();
+	await ensureActive(host);
+	await clickFit();
+	assertNoDrift('适应窗口后');
+
+	// 以偏右上、偏左下的位置反复缩放：修复前这些位置会把画面推到一边。
+	for (const [x, y, delta] of [[760, 40, -240], [120, 520, -240], [880, 300, -240]]) {
+		await wheelAt(host, delta, x, y);
+		assertNoDrift(`放大@${x},${y}`);
+	}
+	// 逐级缩小直到内容比视口还小：必须回到严格居中（修复前会留下几十像素偏移）。
+	for (let step = 0; step < 8; step += 1) {
+		await wheelAt(host, 600, 860, 520);
+		assertNoDrift(`缩小第 ${step + 1} 步`);
+	}
+});
+
+await check('平移不拖出空白：内容小于视口时锁定居中，溢出时夹在边缘', async () => {
+	const host = viewer();
+	await ensureActive(host);
+
+	// 1) 内容小于视口：右键拖动不应让画面离开中心。
+	const before = canvasBox();
+	await fire(host, 'mousedown', { button: 2, clientX: 400, clientY: 300 });
+	await fire(host, 'mousemove', { clientX: 780, clientY: 520 });
+	await fire(host, 'mouseup', { clientX: 780, clientY: 520 });
+	const after = canvasBox();
+	assert.ok(Math.abs(after.left - before.left) < 0.6 && Math.abs(after.top - before.top) < 0.6, `内容小于视口时不应被拖走（dx=${(after.left - before.left).toFixed(1)}, dy=${(after.top - before.top).toFixed(1)}）`);
+
+	// 2) 放大到两个方向都溢出后往右下猛拖：应停在铺满视口的边界，而不是露出空白。
+	for (let step = 0; step < 40; step += 1) {
+		const box = canvasBox();
+		if (box.width > VIEW.cw && box.height > VIEW.ch) break;
+		await wheelAt(host, -400, 450, 280);
+	}
+	const zoomed = canvasBox();
+	assert.ok(zoomed.width > VIEW.cw && zoomed.height > VIEW.ch, `前置：内容应大于视口（${zoomed.width.toFixed(0)}×${zoomed.height.toFixed(0)}）`);
+	await fire(host, 'mousedown', { button: 2, clientX: 300, clientY: 300 });
+	await fire(host, 'mousemove', { clientX: 880, clientY: 540 });
+	await fire(host, 'mouseup', { clientX: 880, clientY: 540 });
+	const dragged = canvasBox();
+	assert.ok(dragged.left <= 0.5, `左边缘不应露出空白（left=${dragged.left.toFixed(1)}）`);
+	assert.ok(dragged.top <= 0.5, `上边缘不应露出空白（top=${dragged.top.toFixed(1)}）`);
+	assert.ok(dragged.left + dragged.width >= VIEW.cw - 0.5, '右边缘应覆盖视口');
+	assert.ok(dragged.top + dragged.height >= VIEW.ch - 0.5, '下边缘应覆盖视口');
+
+	// 复位，别影响后续用例
+	await clickFit();
 });
 
 console.log(failures === 0 ? `\nCARD INTERACTION TEST PASS (${total}/${total})` : `\nCARD INTERACTION TEST FAILED (${failures}/${total})`);

@@ -703,6 +703,27 @@ window.__ModuleLoader__.load({
 				setActiveState(next);
 			}, []);
 
+			/**
+			 * 约束视图。两个轴分别处理：
+			 * - 内容比视口小：强制居中。否则以光标为锚点的缩放会让画面在仍有空白时就开始漂移，
+			 *   高瘦图（如时序图）尤其明显；
+			 * - 内容比视口大：把位移夹在「铺满视口」的范围内，避免拖出空白边。
+			 */
+			const constrainView = React.useCallback((next) => {
+				const host = hostRef.current;
+				if (host === null) return next;
+				const cw = host.clientWidth;
+				const ch = host.clientHeight;
+				if (cw === 0 || ch === 0) return next;
+				const scaledW = width * next.scale;
+				const scaledH = height * next.scale;
+				return {
+					scale: next.scale,
+					x: scaledW <= cw ? (cw - scaledW) / 2 : clampNumber(next.x, cw - scaledW, 0),
+					y: scaledH <= ch ? (ch - scaledH) / 2 : clampNumber(next.y, ch - scaledH, 0),
+				};
+			}, [width, height]);
+
 			/** 计算「适应窗口」的缩放与位置。 */
 			const fit = React.useCallback(() => {
 				const host = hostRef.current;
@@ -711,12 +732,17 @@ window.__ModuleLoader__.load({
 				const ch = host.clientHeight;
 				if (cw === 0 || ch === 0) return;
 				const scale = Math.min(cw / width, ch / height) * 0.98;
-				setView({ scale, x: (cw - width * scale) / 2, y: (ch - height * scale) / 2 });
-			}, [width, height]);
+				setView(constrainView({ scale, x: (cw - width * scale) / 2, y: (ch - height * scale) / 2 }));
+			}, [width, height, constrainView]);
 
 			// 首次挂载 / 容器尺寸变化时适应窗口（用户手动操作过之后不再打扰）。
+			// 首帧可能还没布局（clientWidth 为 0），下一帧再补一次，避免停在未居中的 1:1 状态。
 			React.useEffect(() => {
-				if (view === null) fit();
+				if (view !== null) return undefined;
+				fit();
+				if (typeof requestAnimationFrame !== 'function') return undefined;
+				const handle = requestAnimationFrame(() => fit());
+				return () => cancelAnimationFrame(handle);
 			}, [view, fit]);
 			React.useEffect(() => {
 				const host = hostRef.current;
@@ -784,7 +810,8 @@ window.__ModuleLoader__.load({
 						const factor = Math.exp(-event.deltaY * 0.0015);
 						const scale = clampNumber(base.scale * factor, 0.01, 60);
 						const ratio = scale / base.scale;
-						return { scale, x: mx - (mx - base.x) * ratio, y: my - (my - base.y) * ratio };
+						// 先把光标下的点固定住，再按「内容是否铺满视口」夹紧：仍有空白的轴保持居中。
+						return constrainView({ scale, x: mx - (mx - base.x) * ratio, y: my - (my - base.y) * ratio });
 					});
 				};
 				host.addEventListener('wheel', onWheel, { passive: false });
@@ -804,7 +831,9 @@ window.__ModuleLoader__.load({
 					if (!movedRef.current && Math.abs(px - drag.px) < 3 && Math.abs(py - drag.py) < 3) return;
 					movedRef.current = true;
 					if (drag.mode === 'pan') {
-						setView((current) => (current === null ? current : { ...current, x: drag.x + (px - drag.px), y: drag.y + (py - drag.py) }));
+						setView((current) => (current === null
+							? current
+							: constrainView({ ...current, x: drag.x + (px - drag.px), y: drag.y + (py - drag.py) })));
 						return;
 					}
 					const next = {
@@ -837,7 +866,7 @@ window.__ModuleLoader__.load({
 								// 框选区域中心在图表坐标系里的位置 → 让它在视口中居中。
 								const centerX = (box.x + box.w / 2 - current.x) / current.scale;
 								const centerY = (box.y + box.h / 2 - current.y) / current.scale;
-								return { scale, x: cw / 2 - centerX * scale, y: ch / 2 - centerY * scale };
+								return constrainView({ scale, x: cw / 2 - centerX * scale, y: ch / 2 - centerY * scale });
 							});
 						}
 					}

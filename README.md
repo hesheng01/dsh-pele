@@ -11,7 +11,8 @@
 用 [pele](https://github.com/obsidianmd/pele)（Mermaid → SVG 渲染器）在 **DeepSeek Harness（DSH）** 会话里绘图：模型调用工具 `pele_draw` 提交 Mermaid 源码，Host 端用 pele 把图渲染成 SVG（不占模型上下文），Web 会话里由客户端插件把该工具调用渲染成**内联图表卡片**；卡片右上角可把图下载为 **SVG** 或 **PNG**，不写工作区文件。
 
 - 目标 profile：`web`（DSH 0.2.1-rc.2 起；已在 **0.3.0-alpha.1** 实测通过；`engines.dsh`：`>=0.2.3-alpha.2`）
-- 版本：**0.1.5**（开源版本；尚未发布到 npm，可用本地目录或 Git 仓库安装）
+- 版本：**0.1.6**（开源版本；尚未发布到 npm，可用本地目录或 Git 仓库安装）
+- 0.1.6 变更：修复放大后不居中 —— 缩放/平移按轴夹紧（仍有空白的轴保持居中，溢出的轴才跟随光标并停在边缘）
 - 0.1.5 变更：适配 **DSH 0.3** —— 系统提示段从 `systemPrompt.section()` + `tools.get(name, scope, toolSet)` 迁到 `ToolDefinition.guidance`（0.3 的根工具注册表删除了按作用域读取工具的能力）；客户端在 **React 19** 下重新验证；新增 Host 契约测试
 - 0.1.4 变更：右上角新增「**复制为 PNG**」（屏幕像素 / 4 自适应尺寸，直接进剪贴板）、适配并实测 **DSH 0.2.3-alpha.2**
 - 0.1.3 变更：卡片标题栏显示**图表类型**（流程图/时序图/饼图…）、**双击切换全屏**（全屏里再双击退出）、vendored pele 升级至 **1.13.0**（明细见 [CHANGELOG.md](CHANGELOG.md)）
@@ -42,6 +43,7 @@
 - **左键拖动**：框选一块区域，松开后把该区域铺满当前窗口；
 - **双击图表**：进入全屏；在全屏里再双击 = 退出（与 Esc / 右上角 × 等价）。刚拖动或框选结束时不会误触发；
 - **中键单击**：复位（适应窗口；右上角「适应窗口」按钮等价）；
+- 缩放与平移都不会把图推离中心：某一轴还有空白时自动居中，放大到超出视口后停在边缘，不会拖出空白框；
 - 右上角 **全屏按钮**：把图铺满当前 DSH 页面，全屏里同样支持以上操作（见 `deliverables/effect-fullscreen.png`）。
 
 边标签背景修复对比（上：`--pele-bg: transparent`，连线穿过文字；下：卡片底色，标签正确遮挡连线）：
@@ -156,7 +158,7 @@ DSH 0.3 起，工具注册表只为**当前作用域能解析到该工具**的�
 | 离线渲染自检 | 23/23 通过 + 4 类错误路径 + 对比度校正断言 | `node scripts/selftest.mjs` |
 | Host 契约测试 | 10/10 通过（guidance 位置与文本、prompt:false 不注入、schema、render 摘要、presentationMeta 内联/超限、execute 错误路径、配置校验） | `node scripts/host-contract-test.mjs`（dsh-tools 桩 + 真实 import） |
 | 卡片组件 SSR 测试 | 16/16 通过（含图表类型标签/默认未激活/查看器可聚焦/激活提示/下载入口/菜单默认关闭/无 SVG 不显示/配色断言） | `node scripts/card-ssr-test.mjs` |
-| 双击全屏交互测试 | 8/8 通过（单击只激活、双击进/出全屏、工具栏保护、拖拽后 400ms 防误触、3px 抖动阈值、detail=2 不框选） | `node scripts/card-interaction-test.mjs`（jsdom + React 19 挂载卡片、派发真实鼠标事件） |
+| 双击全屏交互测试 | 10/10 通过（单击只激活、双击进/出全屏、工具栏保护、拖拽后 400ms 防误触、3px 抖动阈值、detail=2 不框选、缩放不漂移、平移不拖出空白） | `node scripts/card-interaction-test.mjs`（jsdom + React 19 挂载卡片、派发真实鼠标事件） |
 | 33 类语料遍历 | 33/33 图表类型成功，0 失败 | `node scripts/build-traversal-report.mjs`（与 `pele_draw` 同一渲染链路），报告见 `research/traversal-report.json` |
 | 渲染结果视觉核验 | 33 种图表全部正确渲染 | `deliverables/traversal-gallery.png`（由 33 个真实 SVG 内联生成） |
 | 客户端注册 | `tool.call.toolview` 中 `pele_draw` 卡片 active | `cordis_inspect_query` 实时查询 |

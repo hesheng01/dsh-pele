@@ -11,7 +11,8 @@
 Draw diagrams in **DeepSeek Harness (DSH)** sessions with [pele](https://github.com/obsidianmd/pele) (a Mermaid → SVG renderer). The model calls the `pele_draw` tool with Mermaid source; the Host renders it to SVG with pele (keeping the SVG out of the model context), and the Web client turns that tool call into an **inline diagram card**. The card offers **SVG** / **PNG** downloads from its top-right corner, and the plugin never writes workspace files.
 
 - Target profile: `web` (DSH 0.2.1-rc.2 and later; verified on **0.3.0-alpha.1**; `engines.dsh`: `>=0.2.3-alpha.2`)
-- Version: **0.1.5** (open-source release; not published to npm yet — install from a local directory or Git)
+- Version: **0.1.6** (open-source release; not published to npm yet — install from a local directory or Git)
+- What's new in 0.1.6: fixed off-centre framing after zoom — zoom and pan are clamped per axis (an axis with spare room stays centred; an overflowing axis follows the cursor and stops at the edge)
 - What's new in 0.1.5: adapted to **DSH 0.3** — the system-prompt section moved from `systemPrompt.section()` + `tools.get(name, scope, toolSet)` to `ToolDefinition.guidance` (the 0.3 root tool registry removed scope-based tool reads); the client half is re-verified on **React 19**; a Host contract test is new
 - What's new in 0.1.2: click-to-activate viewer (hover no longer hijacks the wheel), crisp vector re-render while zooming, and vendored pele upgraded to **1.12.0** (details in [CHANGELOG.md](CHANGELOG.md))
 - What's new in 0.1.4: a **Copy as PNG** button (sized at about 1/4 of the screen pixel count and written straight to the clipboard) and verified compatibility with **DSH 0.2.3-alpha.2**
@@ -42,6 +43,7 @@ Complex diagrams can also be inspected right in the card (**click the diagram to
 - **Left-drag**: draw a box; releasing zooms that box to fill the window;
 - **Double-click the diagram**: enter fullscreen; double-click again inside it to exit (same as Esc / the × button). A double-click right after a drag or box-zoom is ignored on purpose;
 - **Middle-click**: reset (fit to window; the top-right "Fit to window" button does the same);
+- Neither zoom nor pan can push the diagram off centre: an axis with spare room is re-centred, and once the content overflows the viewport it stops at the edge instead of showing blank space;
 - The **fullscreen button** at the top-right expands the diagram over the current DSH page, with the same interactions available (see `deliverables/effect-fullscreen.png`).
 
 Edge-label background fix (top: `--pele-bg: transparent`, lines cut through the text; bottom: card background, labels mask the lines):
@@ -156,7 +158,7 @@ Since DSH 0.3 the tool registry renders `guidance` only for a scope whose regist
 | Offline render self-test | 23/23 passed + 4 error paths + contrast assertions | `node scripts/selftest.mjs` |
 | Host contract test | 10/10 passed (guidance position and text, prompt:false omits it, schema, render summary, presentationMeta inline/oversize, execute error path, config validation) | `node scripts/host-contract-test.mjs` (dsh-tools stub + real import) |
 | Card SSR test | 16/16 passed (diagram-type chip, idle-by-default viewer, focusable viewer, activation hint, download entry, closed menu, no-SVG case) | `node scripts/card-ssr-test.mjs` |
-| Double-click fullscreen interaction test | 8/8 passed (single click only activates, double-click enters/exits fullscreen, toolbar protection, 400ms post-drag guard, 3px jitter threshold, detail=2 never starts a box) | `node scripts/card-interaction-test.mjs` (jsdom + React 19 mounts the card and dispatches real mouse events) |
+| Double-click fullscreen interaction test | 10/10 passed (single click only activates, double-click enters/exits fullscreen, toolbar protection, 400ms post-drag guard, 3px jitter threshold, detail=2 never starts a box, zoom stays centred, pan never exposes blank space) | `node scripts/card-interaction-test.mjs` (jsdom + React 19 mounts the card and dispatches real mouse events) |
 | 33-type corpus traversal | 33/33 diagram types ok, 0 failures | `node scripts/build-traversal-report.mjs` (same render path as `pele_draw`), see `research/traversal-report.json` |
 | Visual check | All 33 diagram types render correctly | `deliverables/traversal-gallery.png` (built from the 33 real SVGs) |
 | Client registration | `pele_draw` card active in `tool.call.toolview` | live `cordis_inspect_query` |
