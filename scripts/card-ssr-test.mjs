@@ -2,7 +2,7 @@
  * 卡片组件 SSR 测试：不启动浏览器，验证 plugin/client.js 的注册契约与三阶段渲染。
  *
  * 做法：用 node:vm 加载 client.js（拦截 window.__ModuleLoader__.load 拿到 factory），
- * materialize factory（require('react') 用真实 React 18），用假 ctx 调 apply()，
+ * materialize factory（require('react') 用真实 React 19，与 DSH 0.3 客户端运行时一致），用假 ctx 调 apply()，
  * 捕获 tool.call.toolview 注册的组件，再用 react-dom/server 渲染各阶段 props。
  *
  * 用法：node scripts/card-ssr-test.mjs（依赖 .probe/ssr/node_modules 下的 react/react-dom）

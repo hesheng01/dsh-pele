@@ -1,5 +1,5 @@
 /**
- * 双击全屏交互测试：用 jsdom + React 18 真实挂载卡片，派发浏览器鼠标事件。
+ * 双击全屏交互测试：用 jsdom + React 19 真实挂载卡片，派发浏览器鼠标事件。
  *
  * 覆盖：
  *   1. 未激活时双击图表 → 第一次点击只负责激活，双击直接进入全屏；
@@ -11,9 +11,9 @@
  *   7. 双击的第二次 mousedown(detail=2) 不开始框选；
  *   8. 单击只激活查看器，不会误入全屏。
  *
- * 依赖：.probe/ssr 下的 react@18 / react-dom@18 / jsdom@26（.probe/ 已被 gitignore）。
+ * 依赖：.probe/ssr 下的 react@19 / react-dom@19 / jsdom@26（.probe/ 已被 gitignore）；React 19 起 act 由 react 导出。
  * 准备（一次即可）：
- *   mkdir -p .probe/ssr && cd .probe/ssr && npm i react@18 react-dom@18 jsdom@26
+ *   mkdir -p .probe/ssr && cd .probe/ssr && npm i react@19 react-dom@19 jsdom@26
  * 运行：node scripts/card-interaction-test.mjs
  */
 import assert from 'node:assert/strict';
@@ -72,7 +72,8 @@ for (const [name, value] of Object.entries({
 
 const React = require('react');
 const { createRoot } = require('react-dom/client');
-const { act } = require('react-dom/test-utils');
+// React 19 移除了 react-dom/test-utils，act 改由 react 导出。
+const { act } = React;
 
 // ── 2) 加载浏览器 bundle，拦截框架注册（与 card-ssr-test 相同的加载方式） ──
 const source = await readFile(join(root, 'plugin', 'client.js'), 'utf8');

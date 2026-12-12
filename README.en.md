@@ -10,8 +10,9 @@
 
 Draw diagrams in **DeepSeek Harness (DSH)** sessions with [pele](https://github.com/obsidianmd/pele) (a Mermaid → SVG renderer). The model calls the `pele_draw` tool with Mermaid source; the Host renders it to SVG with pele (keeping the SVG out of the model context), and the Web client turns that tool call into an **inline diagram card**. The card offers **SVG** / **PNG** downloads from its top-right corner, and the plugin never writes workspace files.
 
-- Target profile: `web` (DSH 0.2.1-rc.2 and later; verified on 0.2.3-alpha.2)
-- Version: **0.1.4** (open-source release; not published to npm yet — install from a local directory or Git)
+- Target profile: `web` (DSH 0.2.1-rc.2 and later; verified on **0.3.0-alpha.1**; `engines.dsh`: `>=0.2.3-alpha.2`)
+- Version: **0.1.5** (open-source release; not published to npm yet — install from a local directory or Git)
+- What's new in 0.1.5: adapted to **DSH 0.3** — the system-prompt section moved from `systemPrompt.section()` + `tools.get(name, scope, toolSet)` to `ToolDefinition.guidance` (the 0.3 root tool registry removed scope-based tool reads); the client half is re-verified on **React 19**; a Host contract test is new
 - What's new in 0.1.2: click-to-activate viewer (hover no longer hijacks the wheel), crisp vector re-render while zooming, and vendored pele upgraded to **1.12.0** (details in [CHANGELOG.md](CHANGELOG.md))
 - What's new in 0.1.4: a **Copy as PNG** button (sized at about 1/4 of the screen pixel count and written straight to the clipboard) and verified compatibility with **DSH 0.2.3-alpha.2**
 - What's new in 0.1.3: the card header now shows the **diagram type** (flowchart, sequence, pie, …), **double-click toggles fullscreen** (double-click again inside fullscreen to exit), and vendored pele upgraded to **1.13.0** (details in [CHANGELOG.md](CHANGELOG.md))
@@ -77,7 +78,8 @@ dsh-pele/
 ├── scripts/
 │   ├── selftest.mjs            # offline render self-test: 23 diagram types + error paths (incl. mindmap keyword quirk)
 │   ├── card-ssr-test.mjs       # card SSR test: registration contract + three phases + sanitizing + download entry + viewer controls
-│   ├── card-interaction-test.mjs # double-click fullscreen test: jsdom + React 18 dispatch real mouse events (gesture arbitration/guards)
+│   ├── card-interaction-test.mjs # double-click fullscreen test: jsdom + React 19 dispatch real mouse events (gesture arbitration/guards)
+│   ├── host-contract-test.mjs  # host contract test: guidance/schema/presentationMeta (0.3 API, no DSH boot)
 │   ├── build-gallery.mjs       # builds the visual index page from the 33 traversal results
 │   └── build-render-demo.mjs   # builds the "pele vs mermaid.js / rendering process" demo pages
 ├── research/                   # pele API / client contract research, 33-type corpus and traversal report
@@ -129,7 +131,9 @@ The tool result contains only a summary (type / size / bytes). **The SVG never e
 
 ## System prompt
 
-When `config.prompt` is `true` (default), the plugin injects a `## Diagrams (pele_draw)` section into the agent's system prompt, covering: when to call `pele_draw`, that the first line must be a diagram-type keyword, one call per diagram, that mindmap node text must not start with `mindmap`, that syntax errors should be fixed using the reported line numbers, and that the model should not paste SVG or the whole Mermaid source into its reply. The text is static (KV-cache friendly) and empty when the tool is not visible to an agent.
+When `config.prompt` is `true` (default), the plugin attaches a `## Diagrams (pele_draw)` section to the tool's `guidance` (`order: TOOL_WEB_FETCH`), covering: when to call `pele_draw`, that the first line must be a diagram-type keyword, one call per diagram, that mindmap node text must not start with `mindmap`, that syntax errors should be fixed using the reported line numbers, and that the model should not paste SVG or the whole Mermaid source into its reply. The text is static (KV-cache friendly).
+
+Since DSH 0.3 the tool registry renders `guidance` only for a scope whose registrations resolve the tool, so prompt visibility and callability cannot drift apart; the plugin no longer reads `ctx.tools.get(name, scope)` itself (that API went away with the root-registry rework). `guidance.retirement` covers the session that saw the section before the tool disappeared.
 
 > Note: in mindmaps, node text starting with `mindmap` hits a known pele/Mermaid lexer quirk (`Mindmap` / `MINDMAP` are affected too): the word is tokenized as the `MINDMAP` keyword and the parse fails with `got 'MINDMAP'`. Write "mindmap overview" instead, quote it (`"mindmap"`), or use the `mm[mindmap]` form.
 
@@ -150,8 +154,9 @@ When `config.prompt` is `true` (default), the plugin injects a `## Diagrams (pel
 | Item | Result | How |
 | --- | --- | --- |
 | Offline render self-test | 23/23 passed + 4 error paths + contrast assertions | `node scripts/selftest.mjs` |
+| Host contract test | 10/10 passed (guidance position and text, prompt:false omits it, schema, render summary, presentationMeta inline/oversize, execute error path, config validation) | `node scripts/host-contract-test.mjs` (dsh-tools stub + real import) |
 | Card SSR test | 16/16 passed (diagram-type chip, idle-by-default viewer, focusable viewer, activation hint, download entry, closed menu, no-SVG case) | `node scripts/card-ssr-test.mjs` |
-| Double-click fullscreen interaction test | 8/8 passed (single click only activates, double-click enters/exits fullscreen, toolbar protection, 400ms post-drag guard, 3px jitter threshold, detail=2 never starts a box) | `node scripts/card-interaction-test.mjs` (jsdom + React 18 mounts the card and dispatches real mouse events) |
+| Double-click fullscreen interaction test | 8/8 passed (single click only activates, double-click enters/exits fullscreen, toolbar protection, 400ms post-drag guard, 3px jitter threshold, detail=2 never starts a box) | `node scripts/card-interaction-test.mjs` (jsdom + React 19 mounts the card and dispatches real mouse events) |
 | 33-type corpus traversal | 33/33 diagram types ok, 0 failures | `node scripts/build-traversal-report.mjs` (same render path as `pele_draw`), see `research/traversal-report.json` |
 | Visual check | All 33 diagram types render correctly | `deliverables/traversal-gallery.png` (built from the 33 real SVGs) |
 | Client registration | `pele_draw` card active in `tool.call.toolview` | live `cordis_inspect_query` |
@@ -165,6 +170,7 @@ Re-run:
 npm test              # offline render self-test (= node scripts/selftest.mjs)
 npm run test:ssr      # card SSR test (needs react/react-dom under .probe/ssr)
 npm run test:interaction  # double-click fullscreen interaction test (needs react/react-dom/jsdom under .probe/ssr)
+npm run test:host     # host contract test (0.3 guidance/presentation projection; no browser, no DSH boot)
 npm run gallery       # build the visual index page from research/traversal-report.json
 npm run demo          # build the pele vs mermaid.js and rendering-process pages
 ```

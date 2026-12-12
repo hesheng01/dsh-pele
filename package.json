@@ -1,6 +1,6 @@
 {
   "name": "dsh-pele-repo",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "description": "dsh-pele 仓库级脚本；可安装的 DSH bundle 在 plugin/ 目录",
   "type": "module",
@@ -12,6 +12,7 @@
     "test": "node scripts/selftest.mjs",
     "test:ssr": "node scripts/card-ssr-test.mjs",
     "test:interaction": "node scripts/card-interaction-test.mjs",
+    "test:host": "node scripts/host-contract-test.mjs",
     "gallery": "node scripts/build-gallery.mjs",
     "demo": "node scripts/build-render-demo.mjs"
   },

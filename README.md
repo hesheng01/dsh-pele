@@ -10,8 +10,9 @@
 
 用 [pele](https://github.com/obsidianmd/pele)（Mermaid → SVG 渲染器）在 **DeepSeek Harness（DSH）** 会话里绘图：模型调用工具 `pele_draw` 提交 Mermaid 源码，Host 端用 pele 把图渲染成 SVG（不占模型上下文），Web 会话里由客户端插件把该工具调用渲染成**内联图表卡片**；卡片右上角可把图下载为 **SVG** 或 **PNG**，不写工作区文件。
 
-- 目标 profile：`web`（DSH 0.2.1-rc.2 起；已在 0.2.3-alpha.2 实测通过）
-- 版本：**0.1.4**（开源版本；尚未发布到 npm，可用本地目录或 Git 仓库安装）
+- 目标 profile：`web`（DSH 0.2.1-rc.2 起；已在 **0.3.0-alpha.1** 实测通过；`engines.dsh`：`>=0.2.3-alpha.2`）
+- 版本：**0.1.5**（开源版本；尚未发布到 npm，可用本地目录或 Git 仓库安装）
+- 0.1.5 变更：适配 **DSH 0.3** —— 系统提示段从 `systemPrompt.section()` + `tools.get(name, scope, toolSet)` 迁到 `ToolDefinition.guidance`（0.3 的根工具注册表删除了按作用域读取工具的能力）；客户端在 **React 19** 下重新验证；新增 Host 契约测试
 - 0.1.4 变更：右上角新增「**复制为 PNG**」（屏幕像素 / 4 自适应尺寸，直接进剪贴板）、适配并实测 **DSH 0.2.3-alpha.2**
 - 0.1.3 变更：卡片标题栏显示**图表类型**（流程图/时序图/饼图…）、**双击切换全屏**（全屏里再双击退出）、vendored pele 升级至 **1.13.0**（明细见 [CHANGELOG.md](CHANGELOG.md)）
 - 0.1.2 变更：查看器改为**点击激活**（未激活时悬停滚轮照常滚动页面）、放大按矢量重绘不再发糊、vendored pele 升级至 **1.12.0**
@@ -77,7 +78,8 @@ dsh-pele/
 ├── scripts/
 │   ├── selftest.mjs            # 离线渲染自检：23 种图表 + 错误路径（含 mindmap 关键字坑）
 │   ├── card-ssr-test.mjs       # 卡片组件 SSR 测试：注册契约 + 三阶段渲染 + 清洗 + 下载入口 + 查看器控件
-│   ├── card-interaction-test.mjs # 双击全屏交互测试：jsdom + React 18 派发真实鼠标事件（手势仲裁/防误触）
+│   ├── card-interaction-test.mjs # 双击全屏交互测试：jsdom + React 19 派发真实鼠标事件（手势仲裁/防误触）
+│   ├── host-contract-test.mjs  # Host 契约测试：guidance/schema/presentationMeta（0.3 API，不启动 DSH）
 │   ├── build-gallery.mjs       # 把 33 种遍历结果生成为视觉索引页
 │   └── build-render-demo.mjs   # 「pele vs mermaid.js / 渲染过程」演示页生成
 ├── research/                   # pele API/客户端契约调研、33 种图表语料与遍历报告
@@ -129,7 +131,9 @@ pele_draw({
 
 ## 系统提示（prompt）
 
-插件会在 Agent 的系统提示里注入一段 `## 图表（pele_draw）` 说明（`config.prompt: true` 时），点明：何时该用 pele_draw、首行必须是图表类型关键字、一张图一次调用、mindmap 节点文本不要以 `mindmap` 开头、语法错误按行号修正、不要在回复里重复粘贴 SVG。文本是静态的（不破坏请求前缀的 KV 缓存），且工具对某 Agent 不可见时自动为空。
+插件把一段 `## 图表（pele_draw）` 说明挂在工具的 `guidance` 上（`config.prompt: true` 时；`order` 为 `TOOL_WEB_FETCH`），点明：何时该用 pele_draw、首行必须是图表类型关键字、一张图一次调用、mindmap 节点文本不要以 `mindmap` 开头、语法错误按行号修正、不要在回复里重复粘贴 SVG。文本是静态的（不破坏请求前缀的 KV 缓存）。
+
+DSH 0.3 起，工具注册表只为**当前作用域能解析到该工具**的调用方渲染 `guidance`，因此「提示可见」与「工具可调」天然一致，插件不再自己用 `ctx.tools.get(name, scope)` 判断（该 API 在 0.3 已随根注册表改造移除）。工具在会话内消失时，`guidance.retirement` 给出收尾说明。
 
 > 备注：mindmap 里「节点文本以 mindmap 开头」是 pele/Mermaid 词法器的已知坑（`Mindmap`/`MINDMAP` 同样中招），会被词法成 `MINDMAP` 关键字导致 `got 'MINDMAP'` 语法错误。可写成「思维导图 mindmap」、加引号 `"mindmap"`，或用 `mm[mindmap]` 形式。
 
@@ -150,8 +154,9 @@ pele_draw({
 | 项目 | 结果 | 方式 |
 | --- | --- | --- |
 | 离线渲染自检 | 23/23 通过 + 4 类错误路径 + 对比度校正断言 | `node scripts/selftest.mjs` |
+| Host 契约测试 | 10/10 通过（guidance 位置与文本、prompt:false 不注入、schema、render 摘要、presentationMeta 内联/超限、execute 错误路径、配置校验） | `node scripts/host-contract-test.mjs`（dsh-tools 桩 + 真实 import） |
 | 卡片组件 SSR 测试 | 16/16 通过（含图表类型标签/默认未激活/查看器可聚焦/激活提示/下载入口/菜单默认关闭/无 SVG 不显示/配色断言） | `node scripts/card-ssr-test.mjs` |
-| 双击全屏交互测试 | 8/8 通过（单击只激活、双击进/出全屏、工具栏保护、拖拽后 400ms 防误触、3px 抖动阈值、detail=2 不框选） | `node scripts/card-interaction-test.mjs`（jsdom + React 18 挂载卡片、派发真实鼠标事件） |
+| 双击全屏交互测试 | 8/8 通过（单击只激活、双击进/出全屏、工具栏保护、拖拽后 400ms 防误触、3px 抖动阈值、detail=2 不框选） | `node scripts/card-interaction-test.mjs`（jsdom + React 19 挂载卡片、派发真实鼠标事件） |
 | 33 类语料遍历 | 33/33 图表类型成功，0 失败 | `node scripts/build-traversal-report.mjs`（与 `pele_draw` 同一渲染链路），报告见 `research/traversal-report.json` |
 | 渲染结果视觉核验 | 33 种图表全部正确渲染 | `deliverables/traversal-gallery.png`（由 33 个真实 SVG 内联生成） |
 | 客户端注册 | `tool.call.toolview` 中 `pele_draw` 卡片 active | `cordis_inspect_query` 实时查询 |
@@ -165,6 +170,7 @@ pele_draw({
 npm test              # 离线渲染自检（= node scripts/selftest.mjs）
 npm run test:ssr      # 卡片 SSR 测试（需要 .probe/ssr 下的 react/react-dom）
 npm run test:interaction  # 双击全屏交互测试（需要 .probe/ssr 下的 react/react-dom/jsdom）
+npm run test:host     # Host 契约测试（0.3 guidance/呈现投影，不需要浏览器与 DSH）
 npm run gallery       # 由 research/traversal-report.json 生成视觉索引页
 npm run demo          # 生成 pele vs mermaid.js 对比页与渲染过程页
 ```

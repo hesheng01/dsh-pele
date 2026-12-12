@@ -61,7 +61,12 @@ function normalizeConfig(raw) {
 }
 
 /**
- * 注入系统提示的说明文本：只在工具对该 Agent 可见时出现（text 里做可见性判断）。
+ * 工具的系统提示段（DSH 0.3 起由 ToolDefinition.guidance 承载）。
+ *
+ * 0.2.x 的写法是 `ctx.systemPrompt.section()` + `ctx.tools.get(name, scope)` 自行判断可见性；
+ * 0.3 的根注册表删除了按作用域读取工具的能力，改为注册表只为「当前作用域能解析到该工具」
+ * 的调用方渲染 guidance —— 可见性与工具表天然一致，插件不再自己判断。
+ *
  * 内容保持稳定，避免破坏请求前缀的 KV 缓存；写入的是「何时用、怎么避坑」而不是使用细节。
  */
 const PROMPT_TEXT = [
@@ -91,6 +96,18 @@ export function apply(ctx, rawConfig) {
 			defineTool({
 				name: TOOL_NAME,
 				timeoutMs: cfg.timeoutMs,
+				// 系统提示段：注册表只为能解析到该工具的作用域渲染它（等价于旧版按 Agent 判可见性）。
+				// config.prompt: false 时不声明 guidance，仅保留工具本身。
+				...(cfg.prompt
+					? {
+							guidance: {
+								// 位置沿用旧数值 2150 的相邻槽位：web-fetch(2100) 与 lsp(2200) 之间。
+								order: 'TOOL_WEB_FETCH',
+								text: PROMPT_TEXT,
+								retirement: 'pele_draw 已不可用：图表提示不再适用，改用其它可视化方式或说明而非画图。',
+							},
+						}
+					: {}),
 				description:
 					'用 pele 把 Mermaid 源码渲染成 SVG 图表，并直接显示在当前会话的消息卡片里（卡片右上角可下载 SVG/PNG）。' +
 					' 适合流程图、时序图、类图、状态图、ER 图、甘特图、饼图、柱状/折线图(xychart)、思维导图、时间线、架构图、看板等可视化。' +
@@ -195,21 +212,7 @@ export function apply(ctx, rawConfig) {
 		),
 	);
 
-	// 系统提示注入：text 里按 Agent 作用域判断工具是否可见，避免提示与工具表不一致。
-	if (cfg.prompt) {
-		const systemPrompt = ctx.get('systemPrompt');
-		if (systemPrompt !== undefined) {
-			disposers.push(
-				systemPrompt.section({
-					name: 'tool:pele-diagrams',
-					// 2100=TOOL_WEB_FETCH、2200=TOOL_LSP 之间：紧邻其它"可视化/获取"类工具提示。
-					order: 2150,
-					text: ({ scope, toolSet }) => (tools.get(TOOL_NAME, scope, toolSet) === undefined ? '' : PROMPT_TEXT),
-				}),
-			);
-		}
-	}
-
+	// 系统提示段随工具注册一起生效（见上方 guidance），这里不再单独 inject。
 	return () => {
 		for (const dispose of disposers) dispose();
 	};

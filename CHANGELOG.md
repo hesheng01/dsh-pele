@@ -1,6 +1,21 @@
 # Changelog
 
-本项目的版本号由维护者统一控制，当前为 **0.1.4**。
+本项目的版本号由维护者统一控制，当前为 **0.1.5**。
+
+## 0.1.5 — 2026-12-12
+
+适配 DSH **0.3.0-alpha.1**。
+
+### 变更
+
+- **系统提示段改走 `ToolDefinition.guidance`**：0.3 把工具执行器改成根注册表后，`ctx.tools.get(name, scope, toolSet)` 不再按作用域读取已注册工具（见 `docs/upgrade-guide/v0.2.3-alpha.2/tool-registry-roots`）。原来的 `ctx.systemPrompt.section()` + 手工可见性判断整段删除，提示文本移到工具的 `guidance`（`order: TOOL_WEB_FETCH`，`retirement` 说明工具消失后的收尾），`config.prompt: false` 时不声明 `guidance`。行为等价：注册表只为能解析到该工具的作用域渲染提示。
+- **客户端按 React 19 复核**：DSH 0.3 的浏览器模块表提供 React 19.3，不再支持 React 18（见 `react-19-client-runtime`）。`client.js` 只用 `React.createElement` 与函数组件，没有 `react-dom/test-utils`、`findDOMNode`、`defaultProps` 等已移除 API，无需改代码；测试升级到 React 19 后全部通过。
+- **清单声明 `engines.dsh: ">=0.2.3-alpha.2"`**：声明 `guidance` 与 React 19 所在的最低 DSH 版本，让 Plugin Manager 的兼容性检查有依据（见 `client-module-metadata` 第 6 条）。
+
+### 工程
+
+- 新增 `scripts/host-contract-test.mjs`（`npm run test:host`）：用 `node:module` 的 `registerHooks` 把 `@deepseek-ai/dsh-tools` 换成桩，真实 import `plugin/index.js`，10 条用例覆盖 `guidance` 位置与文本、`prompt:false`、参数/输出 schema、`render` 摘要不含 SVG、`presentationMeta` 内联与超限降级、`execute` 空源码报错、`presentCall`、配置校验。
+- 测试依赖从 React 18 升到 React 19.3.1（`.probe/ssr`；`act` 改由 `react` 导出）：卡片 SSR 16/16、双击交互 8/8 均在 React 19 下通过。
 
 ## 0.1.4 — 2026-11-28
 
