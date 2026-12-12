@@ -16,6 +16,12 @@
 
 - Host 契约测试增加到 12 条：新增「旧执行器退回 systemPrompt + tools.get」「作用域看不到工具时提示为空」两条。
 
+### 文档与市场可见性
+
+- 新增 `plugin/README.en.md`：市场详情页的英文版此前只会渲染中文 README，并把页面标注为「README 只有中文版本」；英文页现在有完整内容，中文版保持不变。
+- `plugin/package.json` 的 `description` 改为英文，`dsh plugin` 列表与将来的 npm 包共用这一段描述。
+- 新增 `plugin/screenshots.json`：向市场商店声明 3 张效果图。此前插件 README 里没有图片，商店会退回「从 README 抽图」而拿到空集。
+
 ## 0.1.5 — 2026-12-12
 
 适配 DSH 0.3，并修复查看器缩放/平移时的偏移。

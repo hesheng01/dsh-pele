@@ -1,7 +1,7 @@
 {
   "name": "dsh-pele",
   "version": "0.1.5",
-  "description": "用 pele（Mermaid → SVG）在 DSH 会话中绘图：pele_draw 工具 + 内联图表卡片",
+  "description": "Mermaid to SVG diagrams inside DSH sessions: the pele_draw tool renders Mermaid source into inline, theme-aware cards with zoom, pan and SVG/PNG export.",
   "author": "Hesheng (hesheng01)",
   "homepage": "https://github.com/hesheng01/dsh-pele#readme",
   "repository": {
@@ -39,7 +39,9 @@
     "vendor/pele.LICENSE",
     "locale/*.json",
     "icon.svg",
-    "README.md"
+    "README.md",
+    "README.en.md",
+    "screenshots.json"
   ],
   "dsh": {
     "bundle": {
