@@ -10,9 +10,9 @@
 
 用 [pele](https://github.com/obsidianmd/pele)（Mermaid → SVG 渲染器）在 **DeepSeek Harness（DSH）** 会话里绘图：模型调用工具 `pele_draw` 提交 Mermaid 源码，Host 端用 pele 把图渲染成 SVG（不占模型上下文），Web 会话里由客户端插件把该工具调用渲染成**内联图表卡片**；卡片右上角可把图下载为 **SVG** 或 **PNG**，不写工作区文件。
 
-- 目标 profile：`web`（DSH 0.2.1-rc.2 起；已在 **0.3.0-alpha.1** 与 **0.2.3-alpha.4** 实测通过；`engines.dsh`：`>=0.2.1-rc.2`）
+- 目标 profile：`web`（DSH 0.2.1-rc.2 起；已在 **0.4.0-alpha.2**、**0.3.0-alpha.1** 与 **0.2.3-alpha.4** 实测通过；`engines.dsh`：`>=0.2.1-rc.2`）
 - 版本：**0.1.5**（开源版本；尚未发布到 npm，可用本地目录或 Git 仓库安装）
-- 未发布：旧版（0.2.1-rc.2 ~ 0.2.2）提示段退回 `systemPrompt.section`，与 0.3 的 `guidance` 并存；`engines.dsh` 放宽到 `>=0.2.1-rc.2`
+- 未发布：旧版（0.2.1-rc.2 ~ 0.2.2）提示段退回 `systemPrompt.section`，与 0.3 的 `guidance` 并存；`engines.dsh` 放宽到 `>=0.2.1-rc.2`；适配 DSH 0.4——0.4.0-alpha.2 上复核工具注册 / `guidance` / `presentationMeta` / `tool.call.toolview` 卡片，工具声明 `host: 'independent'`（纯渲染、不绑定执行主机）
 - 0.1.5 变更：适配 **DSH 0.3**（系统提示段迁到 `ToolDefinition.guidance`、客户端在 **React 19** 下复核、清单声明 `engines.dsh`、新增 Host 契约测试）；修复放大后不居中（缩放/平移按轴夹紧）
 - 0.1.4 变更：右上角新增「**复制为 PNG**」（屏幕像素 / 4 自适应尺寸，直接进剪贴板）、适配并实测 **DSH 0.2.3-alpha.2**
 - 0.1.3 变更：卡片标题栏显示**图表类型**（流程图/时序图/饼图…）、**双击切换全屏**（全屏里再双击退出）、vendored pele 升级至 **1.13.0**（明细见 [CHANGELOG.md](CHANGELOG.md)）

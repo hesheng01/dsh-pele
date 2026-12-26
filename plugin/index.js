@@ -106,6 +106,11 @@ export function apply(ctx, rawConfig) {
 			defineTool({
 				name: TOOL_NAME,
 				timeoutMs: cfg.timeoutMs,
+				// 纯渲染工具，效果不依赖调用所在的执行主机（DSH 0.3 起的执行主机模型）：
+				// 不声明时调用会被当作「只能在本机执行」，绑定到执行主机的会话以 HOST_UNSUPPORTED 拒绝；
+				// 声明 independent 后调用不带主机目标，在本地会话与执行主机会话中都能用。
+				// 0.2.1-rc.2 ~ 0.2.2 的 defineTool 不认识该字段，会直接忽略。
+				host: 'independent',
 				// 系统提示段：注册表只为能解析到该工具的作用域渲染它（等价于旧版按 Agent 判可见性）。
 				// config.prompt: false 时不声明 guidance，仅保留工具本身。
 				...(cfg.prompt && rootRegistry

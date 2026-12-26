@@ -22,6 +22,11 @@
 - `plugin/package.json` 的 `description` 改为英文，`dsh plugin` 列表与将来的 npm 包共用这一段描述。
 - 新增 `plugin/screenshots.json`：向市场商店声明 3 张效果图。此前插件 README 里没有图片，商店会退回「从 README 抽图」而拿到空集。
 
+### 适配 DSH 0.4
+
+- **在 DSH 0.4.0-alpha.2 上实测通过**：`pele_draw` 出现在工具表；提示段经 `ToolDefinition.guidance` 进入系统提示；客户端的 `tool.call.toolview` / key=`pele_draw` 注册为 active；会话内渲染出内联卡片，标题栏、下载与全屏按钮齐全。对照 0.3.0-rc.5 → 0.4.0-alpha.2：`dsh-tools` 的 `defineTool` / `guidance` / `presentationMeta` 契约、`dsh-client-ui-tool` 的 `tool.call.toolview` 槽位、`dsh.client` 清单解析都没有破坏性变化；0.4 的升级指南（v0.3.0-rc.4 ~ v0.4.0-alpha.2）也没有触及本插件用到的面。
+- **工具声明 `host: 'independent'`**：渲染在 Host 进程内完成，不依赖会话绑定的执行主机；DSH 0.3+ 的会话绑定到执行主机时，不声明会在策略前以 `HOST_UNSUPPORTED` 拒绝调用。0.2.1-rc.2 ~ 0.2.2 的 `defineTool` 不认识该字段、直接忽略。Host 契约测试 12 → 13 条。
+
 ## 0.1.5 — 2026-12-12
 
 适配 DSH 0.3，并修复查看器缩放/平移时的偏移。

@@ -10,9 +10,9 @@
 
 Draw diagrams in **DeepSeek Harness (DSH)** sessions with [pele](https://github.com/obsidianmd/pele) (a Mermaid → SVG renderer). The model calls the `pele_draw` tool with Mermaid source; the Host renders it to SVG with pele (keeping the SVG out of the model context), and the Web client turns that tool call into an **inline diagram card**. The card offers **SVG** / **PNG** downloads from its top-right corner, and the plugin never writes workspace files.
 
-- Target profile: `web` (DSH 0.2.1-rc.2 and later; verified on **0.3.0-alpha.1** and **0.2.3-alpha.4**; `engines.dsh`: `>=0.2.1-rc.2`)
+- Target profile: `web` (DSH 0.2.1-rc.2 and later; verified on **0.4.0-alpha.2**, **0.3.0-alpha.1** and **0.2.3-alpha.4**; `engines.dsh`: `>=0.2.1-rc.2`)
 - Version: **0.1.5** (open-source release; not published to npm yet — install from a local directory or Git)
-- Unreleased: on older DSH (0.2.1-rc.2 ~ 0.2.2) the prompt section falls back to `systemPrompt.section` alongside 0.3's `guidance`; `engines.dsh` relaxed to `>=0.2.1-rc.2`
+- Unreleased: on older DSH (0.2.1-rc.2 ~ 0.2.2) the prompt section falls back to `systemPrompt.section` alongside 0.3's `guidance`; `engines.dsh` relaxed to `>=0.2.1-rc.2`; DSH 0.4 support — re-verified on 0.4.0-alpha.2 (tool registration, `guidance`, `presentationMeta`, `tool.call.toolview` card) and the tool now declares `host: 'independent'` (pure rendering, independent of any execution host)
 - What's new in 0.1.5: adapted to **DSH 0.3** (system-prompt section moved to `ToolDefinition.guidance`, client half re-verified on **React 19**, `engines.dsh` declared, Host contract test added); fixed off-centre framing after zoom (zoom/pan clamped per axis)
 - What's new in 0.1.2: click-to-activate viewer (hover no longer hijacks the wheel), crisp vector re-render while zooming, and vendored pele upgraded to **1.12.0** (details in [CHANGELOG.md](CHANGELOG.md))
 - What's new in 0.1.4: a **Copy as PNG** button (sized at about 1/4 of the screen pixel count and written straight to the clipboard) and verified compatibility with **DSH 0.2.3-alpha.2**

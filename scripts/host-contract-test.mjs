@@ -5,6 +5,8 @@
  * `ctx.tools.get(name, scope)` 改成 `ToolDefinition.guidance`（见
  * docs/upgrade-guide/v0.2.3-alpha.2/tool-registry-roots）。本测试锁住这次迁移，
  * 同时校验工具 schema、渲染投影与 presentationMeta 的客户端契约。
+ * DSH 0.4.0-alpha.2 复核：`dsh-tools` 的工具定义 / guidance / presentationMeta
+ * 契约与 0.3.0-rc.5 相比没有破坏性变化，`host` 字段照常从 defineTool 透传。
  *
  * 做法：node:module 的 registerHooks 把 `@deepseek-ai/dsh-tools` 重定向到本地桩，
  * 再动态 import plugin/index.js —— 走真实模块求值，不复制源码。
@@ -183,6 +185,12 @@ await check('config.prompt: false 时不声明 guidance，工具仍注册', asyn
 	plugin.apply(fake.ctx, { prompt: false });
 	assert.equal(fake.registered.length, 1);
 	assert.equal(fake.registered[0].guidance, undefined, 'prompt=false 时无 guidance');
+});
+
+await check('执行主机：纯渲染工具声明 host: independent，不绑定会话所在主机', async () => {
+	const fake = makeCtx();
+	plugin.apply(fake.ctx, undefined);
+	assert.equal(fake.registered[0].host, 'independent', '不声明时绑定执行主机的会话会被 HOST_UNSUPPORTED 拒绝');
 });
 
 await check('参数与输出 schema：diagram 必填，输出含 svg canonical 字段', async () => {
