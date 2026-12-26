@@ -11,8 +11,8 @@
 Draw diagrams in **DeepSeek Harness (DSH)** sessions with [pele](https://github.com/obsidianmd/pele) (a Mermaid → SVG renderer). The model calls the `pele_draw` tool with Mermaid source; the Host renders it to SVG with pele (keeping the SVG out of the model context), and the Web client turns that tool call into an **inline diagram card**. The card offers **SVG** / **PNG** downloads from its top-right corner, and the plugin never writes workspace files.
 
 - Target profile: `web` (DSH 0.2.1-rc.2 and later; verified on **0.4.0-alpha.2**, **0.3.0-alpha.1** and **0.2.3-alpha.4**; `engines.dsh`: `>=0.2.1-rc.2`)
-- Version: **0.1.5** (open-source release; not published to npm yet — install from a local directory or Git)
-- Unreleased: on older DSH (0.2.1-rc.2 ~ 0.2.2) the prompt section falls back to `systemPrompt.section` alongside 0.3's `guidance`; `engines.dsh` relaxed to `>=0.2.1-rc.2`; DSH 0.4 support — re-verified on 0.4.0-alpha.2 (tool registration, `guidance`, `presentationMeta`, `tool.call.toolview` card) and the tool now declares `host: 'independent'` (pure rendering, independent of any execution host)
+- Version: **0.1.6** (open-source release; not published to npm yet — install from a local directory or Git)
+- What's new in 0.1.6: adapted to **DSH 0.4** (verified on 0.4.0-alpha.2; the tool declares `host: 'independent'` — pure rendering, independent of any execution host); restored the prompt path for older DSH (0.2.1-rc.2 ~ 0.2.2) and relaxed `engines.dsh` to `>=0.2.1-rc.2`; added the English plugin README, English plugin description and three market screenshots; Host contract tests 10 → 13
 - What's new in 0.1.5: adapted to **DSH 0.3** (system-prompt section moved to `ToolDefinition.guidance`, client half re-verified on **React 19**, `engines.dsh` declared, Host contract test added); fixed off-centre framing after zoom (zoom/pan clamped per axis)
 - What's new in 0.1.2: click-to-activate viewer (hover no longer hijacks the wheel), crisp vector re-render while zooming, and vendored pele upgraded to **1.12.0** (details in [CHANGELOG.md](CHANGELOG.md))
 - What's new in 0.1.4: a **Copy as PNG** button (sized at about 1/4 of the screen pixel count and written straight to the clipboard) and verified compatibility with **DSH 0.2.3-alpha.2**
@@ -81,7 +81,7 @@ dsh-pele/
 │   ├── selftest.mjs            # offline render self-test: 23 diagram types + error paths (incl. mindmap keyword quirk)
 │   ├── card-ssr-test.mjs       # card SSR test: registration contract + three phases + sanitizing + download entry + viewer controls
 │   ├── card-interaction-test.mjs # double-click fullscreen test: jsdom + React 19 dispatch real mouse events (gesture arbitration/guards)
-│   ├── host-contract-test.mjs  # host contract test: guidance/schema/presentationMeta (0.3 API, no DSH boot)
+│   ├── host-contract-test.mjs  # host contract test: guidance/schema/presentationMeta/execution host (0.3/0.4 API, no DSH boot)
 │   ├── build-gallery.mjs       # builds the visual index page from the 33 traversal results
 │   └── build-render-demo.mjs   # builds the "pele vs mermaid.js / rendering process" demo pages
 ├── research/                   # pele API / client contract research, 33-type corpus and traversal report
@@ -135,7 +135,7 @@ The tool result contains only a summary (type / size / bytes). **The SVG never e
 
 When `config.prompt` is `true` (default), the plugin attaches a `## Diagrams (pele_draw)` section to the tool's `guidance` (`order: TOOL_WEB_FETCH`), covering: when to call `pele_draw`, that the first line must be a diagram-type keyword, one call per diagram, that mindmap node text must not start with `mindmap`, that syntax errors should be fixed using the reported line numbers, and that the model should not paste SVG or the whole Mermaid source into its reply. The text is static (KV-cache friendly).
 
-Since DSH 0.2.3-alpha.2 the tool registry renders `guidance` only for a scope whose registrations resolve the tool, so prompt visibility and callability cannot drift apart; the plugin no longer reads `ctx.tools.get(name, scope)` itself. `guidance.retirement` covers the session that saw the section before the tool disappeared.
+Since DSH 0.2.3-alpha.2 (including 0.3/0.4) the tool registry renders `guidance` only for a scope whose registrations resolve the tool, so prompt visibility and callability cannot drift apart; the plugin no longer reads `ctx.tools.get(name, scope)` itself. `guidance.retirement` covers the session that saw the section before the tool disappeared.
 
 Older 0.2.1-rc.2 ~ 0.2.2 releases have no `guidance`: there the plugin falls back to `ctx.systemPrompt.section()` + `ctx.tools.get(name, scope, toolSet)` with the same prompt text. The switch is `ctx.tools.include`, which only the 0.2.3-alpha.2+ root registry has.
 
@@ -174,7 +174,7 @@ Re-run:
 npm test              # offline render self-test (= node scripts/selftest.mjs)
 npm run test:ssr      # card SSR test (needs react/react-dom under .probe/ssr)
 npm run test:interaction  # double-click fullscreen interaction test (needs react/react-dom/jsdom under .probe/ssr)
-npm run test:host     # host contract test (0.3 guidance/presentation projection; no browser, no DSH boot)
+npm run test:host     # host contract test (0.3/0.4 guidance/presentation projection/execution host; no browser, no DSH boot)
 npm run gallery       # build the visual index page from research/traversal-report.json
 npm run demo          # build the pele vs mermaid.js and rendering-process pages
 ```

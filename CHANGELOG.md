@@ -1,31 +1,28 @@
 # Changelog
 
-本项目的版本号由维护者统一控制，当前为 **0.1.5**。
+本项目的版本号由维护者统一控制，当前为 **0.1.6**。
 
-## 未发布
+## 0.1.6 — 2026-12-26
 
-恢复对旧版 DSH 的兼容：0.1.5 只走 0.3 的 `guidance`，丢掉了 0.2.1-rc.2 ~ 0.2.2；现在两条链路并存。
+适配 DSH 0.4，恢复对旧版 DSH（0.2.1-rc.2 ~ 0.2.2）的兼容，并补齐英文 README 与市场截图。
 
 ### 兼容性
 
-- **按注册表形态自动选链路**：`ctx.tools.include` 存在（0.2.3-alpha.2 起的根注册表，含 0.3）时用 `ToolDefinition.guidance`；不存在（0.2.1-rc.2 ~ 0.2.2 的执行器）时退回 `ctx.systemPrompt.section()` + `ctx.tools.get(name, scope, toolSet)` 判可见性。同一段提示文本走两条链路，两种环境下的提示内容一致。
+- **DSH 0.4（0.4.0-alpha.2）实测通过**：`pele_draw` 出现在工具表；提示段经 `ToolDefinition.guidance` 进入系统提示；客户端的 `tool.call.toolview` / key=`pele_draw` 注册为 active；会话内渲染出内联卡片，标题栏、下载与全屏按钮齐全。对照 0.3.0-rc.5 → 0.4.0-alpha.2：`dsh-tools` 的 `defineTool` / `guidance` / `presentationMeta` 契约、`tool.call.toolview` 槽位与 `dsh.client` 清单解析都没有破坏性变化；0.4 的升级指南（v0.3.0-rc.4 ~ v0.4.0-alpha.2）也没有触及本插件用到的面。
+- **工具声明 `host: 'independent'`**：渲染在 Host 进程内完成，不依赖会话绑定的执行主机；DSH 0.3+ 的会话绑定到执行主机时，不声明会在策略前以 `HOST_UNSUPPORTED` 拒绝调用。0.2.1-rc.2 ~ 0.2.2 的 `defineTool` 不认识该字段、直接忽略。
+- **按注册表形态自动选提示链路**（恢复 0.2.1-rc.2 ~ 0.2.2 的兼容）：`ctx.tools.include` 存在（0.2.3-alpha.2 起的根注册表，含 0.3/0.4）时用 `ToolDefinition.guidance`；不存在（0.2.1-rc.2 ~ 0.2.2 的执行器）时退回 `ctx.systemPrompt.section()` + `ctx.tools.get(name, scope, toolSet)` 判可见性。同一段提示文本走两条链路，两种环境下的提示内容一致。
 - **`engines.dsh` 从 `>=0.2.3-alpha.2` 放宽到 `>=0.2.1-rc.2`**，与 README 一直宣称的支持范围一致。
-- 验证矩阵：`dsh-tools` **0.2.3-alpha.4**（上一个 rv）与 **0.3.0-alpha.1** 两个真实包 × 根注册表/旧执行器两种形态，四种组合都能加载，`guidance` 与旧 `section` 各自只在对应形态下出现。
-
-### 工程
-
-- Host 契约测试增加到 12 条：新增「旧执行器退回 systemPrompt + tools.get」「作用域看不到工具时提示为空」两条。
+- 验证矩阵：`dsh-tools` **0.2.3-alpha.4** 与 **0.3.0-alpha.1** 两个真实包 × 根注册表/旧执行器两种形态，四种组合都能加载，`guidance` 与旧 `section` 各自只在对应形态下出现。
 
 ### 文档与市场可见性
 
 - 新增 `plugin/README.en.md`：市场详情页的英文版此前只会渲染中文 README，并把页面标注为「README 只有中文版本」；英文页现在有完整内容，中文版保持不变。
-- `plugin/package.json` 的 `description` 改为英文，`dsh plugin` 列表与将来的 npm 包共用这一段描述。
+- `plugin/package.json` 的 `description` 改为英文，`dsh plugin` 列表与将来的 npm 包共用这一段描述；`files` 同时纳入两份 README 与 `screenshots.json`。
 - 新增 `plugin/screenshots.json`：向市场商店声明 3 张效果图。此前插件 README 里没有图片，商店会退回「从 README 抽图」而拿到空集。
 
-### 适配 DSH 0.4
+### 工程
 
-- **在 DSH 0.4.0-alpha.2 上实测通过**：`pele_draw` 出现在工具表；提示段经 `ToolDefinition.guidance` 进入系统提示；客户端的 `tool.call.toolview` / key=`pele_draw` 注册为 active；会话内渲染出内联卡片，标题栏、下载与全屏按钮齐全。对照 0.3.0-rc.5 → 0.4.0-alpha.2：`dsh-tools` 的 `defineTool` / `guidance` / `presentationMeta` 契约、`dsh-client-ui-tool` 的 `tool.call.toolview` 槽位、`dsh.client` 清单解析都没有破坏性变化；0.4 的升级指南（v0.3.0-rc.4 ~ v0.4.0-alpha.2）也没有触及本插件用到的面。
-- **工具声明 `host: 'independent'`**：渲染在 Host 进程内完成，不依赖会话绑定的执行主机；DSH 0.3+ 的会话绑定到执行主机时，不声明会在策略前以 `HOST_UNSUPPORTED` 拒绝调用。0.2.1-rc.2 ~ 0.2.2 的 `defineTool` 不认识该字段、直接忽略。Host 契约测试 12 → 13 条。
+- Host 契约测试从 10 条增加到 13 条：新增「旧执行器退回 systemPrompt + tools.get」「作用域看不到工具时提示为空」「执行主机：纯渲染工具声明 host: independent」三条。
 
 ## 0.1.5 — 2026-12-12
 
